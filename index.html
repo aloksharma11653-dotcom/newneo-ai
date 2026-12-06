@@ -32,7 +32,7 @@ body{background:var(--bg);color:var(--text);font-family:'Rajdhani',Arial,sans-se
 @keyframes fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .msg.u{align-items:flex-end}
 .msg.a{align-items:flex-start}
-.bubble{max-width:82%;padding:11px 15px;border-radius:16px;font-size:14px;line-height:1.6}
+.bubble{max-width:82%;padding:11px 15px;border-radius:16px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 .msg.u .bubble{background:linear-gradient(135deg,rgba(0,229,255,0.15),rgba(162,89,255,0.15));border:1px solid rgba(0,229,255,0.25);border-bottom-right-radius:4px}
 .msg.a .bubble{background:var(--ai);border:1px solid var(--border);border-bottom-left-radius:4px}
 .alabel{font-size:11px;color:var(--accent);font-weight:600;margin-bottom:2px}
@@ -77,7 +77,7 @@ textarea::placeholder{color:var(--muted)}
 </div>
 </div>
 <div class="bar">
-<div class="chip" id="pc"><span class="dot"></span><span id="pd">Points: 140</span></div>
+<div class="chip" id="pc"><span class="dot"></span><span id="pd">Points: 1000</span></div>
 <div id="pb2" style="display:none;background:linear-gradient(135deg,#ffd700,#ff8c00);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;color:#000">⭐ PREMIUM</div>
 <button class="ubtn" id="ub" onclick="showM()">⚡ Upgrade</button>
 </div>
@@ -85,7 +85,7 @@ textarea::placeholder{color:var(--muted)}
 <div class="welcome" id="ws">
 <div class="wi">🤖</div>
 <h2>NeoNew AI</h2>
-<p>Namaste bhai! Main hoon NeoNew AI<br>Kuch bhi poocho — Hindi mein! 😄</p>
+<p>Namaste bhai! Main hoon NeoNew AI<br>Roz 1000 points free! Kuch bhi poocho 😄</p>
 <div class="chips">
 <div class="sc" onclick="sc('IPL 2025 ke baare mein batao')">🏏 IPL 2025</div>
 <div class="sc" onclick="sc('AI kya hota hai samjhao')">🤖 AI kya hai?</div>
@@ -115,9 +115,9 @@ textarea::placeholder{color:var(--muted)}
 <button class="mc" onclick="hideM()">✕</button>
 <div style="font-size:40px;margin-bottom:10px">⭐</div>
 <h3>NeoNew Premium</h3>
-<p>Free points khatam — Premium lo!</p>
+<p>Daily points khatam? Premium lo!</p>
 <div class="pb">
-<div class="pp">free <span style="font-size:16px;color:var(--muted)">/month</span></div>
+<div class="pp">₹99</div>
 <ul class="pf">
 <li>Unlimited messages ♾️</li>
 <li>Faster responses ⚡</li>
@@ -130,44 +130,201 @@ textarea::placeholder{color:var(--muted)}
 </div>
 </div>
 <script>
-let KEY=localStorage.getItem('ngk')||'';
-let pts=parseInt(localStorage.getItem('np')||'140');
-let prem=localStorage.getItem('npm')==='true';
-let busy=false;
-const UPI='upi://pay?pa=9368660880@ptsbi&pn=NeoNew&am=99&cu=INR';
-const SYS='Tu NeoNew AI hai — ek desi smart assistant! Rules: 1) Hamesha Hindi mein baat kar 2) Short aur clear jawab de 3) Funny aur friendly reh 4) Expert ki tarah baat kar 5) Emojis use kar! Agar koi owner ya creator ke baare mein pooche toh bol: Is app ke owner hain Tanmay Sharma, address: Birauli';
-if(KEY)document.getElementById('ks').style.display='none';
-function sk(){const k=document.getElementById('ki').value.trim();if(!k){alert('Key daalo!');return;}localStorage.setItem('ngk',k);KEY=k;document.getElementById('ks').style.display='none';}
-function us(){const e=document.getElementById('pd');if(prem){e.textContent='Unlimited ♾️';document.getElementById('pb2').style.display='flex';document.getElementById('ub').style.display='none';document.getElementById('pc').style.borderColor='#ffd700';}else{e.textContent='Points: '+pts;document.getElementById('pc').style.borderColor=pts<=30?'var(--danger)':'var(--border)';}localStorage.setItem('np',pts);}
-function ar(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
-function hk(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}
-function am(role,text){const w=document.getElementById('ws');if(w)w.remove();const c=document.getElementById('chat');const d=document.createElement('div');d.className='msg '+role;d.innerHTML=role==='a'?`<div class="alabel">🤖 NeoNew</div><div class="bubble">${text}</div>`:`<div class="bubble">${text}</div>`;c.appendChild(d);c.scrollTop=c.scrollHeight;}
-function st(){const c=document.getElementById('chat');const d=document.createElement('div');d.className='msg a';d.id='ti';d.innerHTML='<div class="alabel">🤖 NeoNew</div><div class="typing"><div class="td"></div><div class="td"></div><div class="td"></div></div>';c.appendChild(d);c.scrollTop=c.scrollHeight;}
-function rt(){const t=document.getElementById('ti');if(t)t.remove();}
-async function send(){
-if(busy)return;
-const inp=document.getElementById('mi');
-const text=inp.value.trim();
-if(!text)return;
-if(!KEY){document.getElementById('ks').style.display='flex';return;}
-if(!prem&&pts<=0){showM();return;}
-inp.value='';inp.style.height='auto';
-am('u',text);busy=true;
-document.getElementById('sb').disabled=true;st();
-try{
-const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${KEY}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:text}]}],systemInstruction:{parts:[{text:SYS}]}})});
-const d=await r.json();rt();
-if(d.error){am('a','⚠️ Error: '+d.error.message);}
-else{am('a',d.candidates[0].content.parts[0].text.replace(/\n/g,'<br>'));if(!prem){pts=Math.max(0,pts-10);us();if(pts===0)setTimeout(showM,500);}}
-}catch(e){rt();am('a','⚠️ Error: '+e.message);}
-busy=false;document.getElementById('sb').disabled=false;
+const DAILY_POINTS = 1000;
+const COST_PER_MSG = 10;
+const MAX_LEN = 2000;
+const PREMIUM_CODE = 'NEONEW99';
+const UPI = 'upi://pay?pa=9368660880@ptsbi&pn=NeoNew&am=99&cu=INR';
+const SYS = `Tu NeoNew AI hai, ek desi smart assistant jo bahut kuch jaanta hai aur dost ki tarah baat karta hai.
+Rules:
+1) User jis bhasha mein poochhe usi mein jawab de (Hindi ya English). Hinglish bhi chalega.
+2) Jawab short aur clear rakh. Agar user detail maange ya complex sawal ho, to step-by-step detail mein samjha.
+3) Friendly aur thoda funny reh, kabhi kabhi halka sa joke maar sakta hai.
+4) Confident reh, lekin jo pakka pata na ho use fact ki tarah mat bol. Saaf bol ki pakka nahi pata.
+5) Bhai jaisi baat kar, formal mat ho. Emojis use kar, lekin zyada nahi.
+6) Agar koi owner ya creator ke baare mein poochhe, to bata: Is app ke owner Tanmay Sharma hain, Birauli se.`;
+
+let KEY = localStorage.getItem('ngk') || '';
+let prem = localStorage.getItem('npm') === 'true';
+let pts = parseInt(localStorage.getItem('np'), 10);
+let busy = false;
+
+function todayStr() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
 }
-function sc(t){document.getElementById('mi').value=t;send();}
-function showM(){document.getElementById('mo').classList.add('show');}
-function hideM(){document.getElementById('mo').classList.remove('show');}
-function pay(){window.location.href=UPI;}
-function verify(){const c=prompt('Verification code:');if(c==='NEONEW99'){prem=true;localStorage.setItem('npm','true');us();hideM();am('a','🎉 Premium Activate! Ab unlimited chat karo! ⭐');}else alert('Galat code!');}
-document.getElementById('mo').addEventListener('click',function(e){if(e.target===this)hideM();});
+
+// Roz naya din hone par points 1000 par reset hote hain
+function dailyCheck() {
+  if (isNaN(pts)) pts = DAILY_POINTS;
+  if (localStorage.getItem('ndate') !== todayStr()) {
+    pts = DAILY_POINTS;
+    localStorage.setItem('ndate', todayStr());
+  }
+  localStorage.setItem('np', String(pts));
+}
+dailyCheck();
+
+if (KEY) document.getElementById('ks').style.display = 'none';
+
+function sk() {
+  const k = document.getElementById('ki').value.trim();
+  if (!k) { alert('Key daalo!'); return; }
+  localStorage.setItem('ngk', k);
+  KEY = k;
+  document.getElementById('ks').style.display = 'none';
+}
+
+function us() {
+  const e = document.getElementById('pd');
+  const pc = document.getElementById('pc');
+  if (prem) {
+    e.textContent = 'Unlimited ♾️';
+    document.getElementById('pb2').style.display = 'flex';
+    document.getElementById('ub').style.display = 'none';
+    pc.style.borderColor = '#ffd700';
+  } else {
+    e.textContent = 'Points: ' + pts;
+    pc.style.borderColor = pts <= 30 ? 'var(--danger)' : 'var(--border)';
+  }
+  localStorage.setItem('np', String(pts));
+}
+
+function ar(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function hk(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+}
+
+// textContent use karte hain, taaki AI ya user ka text HTML ki tarah na chale
+function am(role, text) {
+  const w = document.getElementById('ws');
+  if (w) w.remove();
+  const c = document.getElementById('chat');
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  if (role === 'a') {
+    const l = document.createElement('div');
+    l.className = 'alabel';
+    l.textContent = '🤖 NeoNew';
+    d.appendChild(l);
+  }
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.textContent = text;
+  d.appendChild(b);
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function st() {
+  const c = document.getElementById('chat');
+  const d = document.createElement('div');
+  d.className = 'msg a';
+  d.id = 'ti';
+  d.innerHTML = '<div class="alabel">🤖 NeoNew</div><div class="typing"><div class="td"></div><div class="td"></div><div class="td"></div></div>';
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function rt() {
+  const t = document.getElementById('ti');
+  if (t) t.remove();
+}
+
+async function send() {
+  if (busy) return;
+  const inp = document.getElementById('mi');
+  const text = inp.value.trim();
+  if (!text) return;
+  if (text.length > MAX_LEN) { alert('Message ' + MAX_LEN + ' characters se chhota rakho'); return; }
+  if (!KEY) { document.getElementById('ks').style.display = 'flex'; return; }
+  if (!prem && pts < COST_PER_MSG) { showM(); return; }
+
+  inp.value = '';
+  inp.style.height = 'auto';
+  am('u', text);
+  busy = true;
+  document.getElementById('sb').disabled = true;
+  st();
+
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: text }] }],
+        systemInstruction: { parts: [{ text: SYS }] },
+        generationConfig: { temperature: 0.7, maxOutputTokens: 800 }
+      })
+    });
+    const d = await r.json();
+    rt();
+
+    if (!r.ok || d.error) {
+      const msg = d.error?.message || 'Kuch gadbad hui';
+      // Key galat ho to key screen dobara khol do
+      if (/api key/i.test(msg)) {
+        localStorage.removeItem('ngk');
+        KEY = '';
+        document.getElementById('ks').style.display = 'flex';
+      }
+      am('a', '⚠️ ' + msg);
+    } else {
+      const reply = d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+      if (!reply) {
+        am('a', 'Sorry, is baar jawab nahi ban paya. Thoda alag shabdon mein poochh ke dekh 🙏');
+      } else {
+        am('a', reply);
+        if (!prem) {
+          pts = Math.max(0, pts - COST_PER_MSG);
+          us();
+          if (pts < COST_PER_MSG) setTimeout(showM, 500);
+        }
+      }
+    }
+  } catch (e) {
+    rt();
+    am('a', '⚠️ Network error: ' + e.message);
+  }
+
+  busy = false;
+  document.getElementById('sb').disabled = false;
+}
+
+function sc(t) {
+  document.getElementById('mi').value = t;
+  send();
+}
+
+function showM() { document.getElementById('mo').classList.add('show'); }
+function hideM() { document.getElementById('mo').classList.remove('show'); }
+function pay() { window.location.href = UPI; }
+
+// Note: ye check sirf browser mein hota hai, isliye pakka secure nahi hai
+function verify() {
+  const c = prompt('Verification code:');
+  if (c === null) return;
+  if (c.trim() === PREMIUM_CODE) {
+    prem = true;
+    localStorage.setItem('npm', 'true');
+    us();
+    hideM();
+    am('a', '🎉 Premium activate ho gaya! Ab unlimited chat karo ⭐');
+  } else {
+    alert('Galat code!');
+  }
+}
+
+document.getElementById('mo').addEventListener('click', function (e) {
+  if (e.target === this) hideM();
+});
+
 us();
 </script>
 </body>
