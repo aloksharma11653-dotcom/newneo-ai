@@ -2,7 +2,7 @@
   "name": "neonew-ai",
   "version": "1.0.0",
   "type": "module",
-  "engines": {
+  "engines": { "node": "24.x" }
     "node": "24.x"
   }
 }
