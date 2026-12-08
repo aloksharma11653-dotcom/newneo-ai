@@ -697,10 +697,35 @@ async function loadFirebase() {
   const auth = authMod.getAuth(app);
   const db = dbMod.getFirestore(app);
 
-  authMod.onAuthStateChanged(auth, user => {
-    currentUser = user;
-    renderAccount();
-  });
+  authMod.onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  renderAccount();
+
+  if (user) {
+    try {
+      const memoryRef = dbMod.doc(
+        db,
+        'users',
+        user.uid,
+        'memory',
+        'main'
+      );
+
+      const memorySnap = await dbMod.getDoc(memoryRef);
+
+      if (memorySnap.exists()) {
+        const saved = memorySnap.data();
+        chatHistory = Array.isArray(saved.history)
+          ? saved.history.slice(-MEM_MAX)
+          : [];
+
+        localStorage.setItem('nmem', JSON.stringify(chatHistory));
+      }
+    } catch (error) {
+      console.error('Cloud memory load error:', error);
+    }
+  }
+});
 
   fb = { ...authMod, ...dbMod, auth, db };
   return fb;
