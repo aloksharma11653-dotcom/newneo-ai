@@ -669,16 +669,23 @@ function sc(text) {
 async function loadFirebase() {
   if (fb) return fb;
   if (FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) return null;
+
   const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}`;
+
   const appMod = await import(`${base}/firebase-app.js`);
   const authMod = await import(`${base}/firebase-auth.js`);
+  const dbMod = await import(`${base}/firebase-firestore.js`);
+
   const app = appMod.initializeApp(FIREBASE_CONFIG);
   const auth = authMod.getAuth(app);
+  const db = dbMod.getFirestore(app);
+
   authMod.onAuthStateChanged(auth, user => {
     currentUser = user;
     renderAccount();
   });
-  fb = { ...authMod, auth };
+
+  fb = { ...authMod, ...dbMod, auth, db };
   return fb;
 }
 
