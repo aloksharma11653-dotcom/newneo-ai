@@ -811,6 +811,14 @@ renderAccount();
 $('mem-toggle').checked = memOn;
 $('mic').hidden = !SpeechRec;
 loadFirebase().catch(() => {});
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .catch(error => console.log('SW error:', error));
+  });
+}
+</script>
 </script>
 </body>
 </html>
