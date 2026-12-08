@@ -575,6 +575,23 @@ function hideTyping() {
 function saveHistory() {
   chatHistory = chatHistory.slice(-MEM_MAX);
   localStorage.setItem('nmem', JSON.stringify(chatHistory));
+
+  if (fb && currentUser) {
+    const memoryRef = fb.doc(
+      fb.db,
+      'users',
+      currentUser.uid,
+      'memory',
+      'main'
+    );
+
+    fb.setDoc(memoryRef, {
+      history: chatHistory,
+      updatedAtMs: Date.now()
+    }).catch(error => {
+      console.error('Cloud memory save error:', error);
+    });
+  }
 }
 
 function setMemory(on) {
