@@ -657,14 +657,52 @@ function addMessage(role, text) {
     avatar.textContent = 'N';
     const body = document.createElement('div');
     body.className = 'text';
-    body.textContent = text;
     row.append(avatar, body);
+    typeAIText(body, text);
   }
 
   chat.appendChild(row);
   chat.scrollTop = chat.scrollHeight;
 }
 
+function typeAIText(body, text) {
+  const words = text.split(/(\\s+)/);
+  let i = 0;
+  const timer = setInterval(() => {
+    body.textContent += words[i++] || '';
+    $('chat').scrollTop = $('chat').scrollHeight;
+    if (i >= words.length) {
+      clearInterval(timer);
+      const bar = document.createElement('div');
+      bar.className = 'ai-actions';
+      [['Copy','copy'],['WhatsApp','share'],['Read aloud','speak'],['Regenerate','regen']].forEach(([label,action]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.onclick = () => aiAction(action, text);
+        bar.appendChild(button);
+      });
+      body.parentElement.appendChild(bar);
+    }
+  }, 18);
+}
+function aiAction(action, text) {
+  if (action === 'copy') {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => setHint('Text copied.')).catch(() => setHint('Copy nahi ho paya.', true));
+    else setHint('Copy is not supported in this browser.', true);
+  } else if (action === 'share') {
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  } else if (action === 'speak') {
+    if (!('speechSynthesis' in window)) { setHint('Read aloud supported nahi hai.', true); return; }
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'hi-IN';
+    speechSynthesis.speak(utterance);
+  } else if (action === 'regen') {
+    const last = [...activeMessages].reverse().find(message => message.role === 'user');
+    if (last) { $('mi').value = last.text; send(); }
+  }
+}
 function showTyping() {
   const row = document.createElement('div');
   row.className = 'row ai';
