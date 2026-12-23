@@ -123,13 +123,48 @@ button, input, textarea { font: inherit; color: inherit; }
 .switch input:checked + .slider::before { transform: translateX(18px); background: var(--accent-ink); }
 .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
 .muted { color: var(--text-2); font-size: 13px; }
+
+/* Chat drawer, saved conversations and settings */
+.drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:39;display:none}
+.drawer-backdrop.show{display:block}
+.drawer{position:fixed;inset:0 auto 0 0;width:min(310px,86vw);background:#191c22;border-right:1px solid var(--line);z-index:40;transform:translateX(-105%);transition:transform .22s ease;padding:18px 14px;display:flex;flex-direction:column;gap:8px}
+.drawer.show{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 14px}
+.drawer-head strong{font-size:20px}
+.drawer-action,.drawer-item{width:100%;display:flex;align-items:center;gap:12px;background:none;border:0;color:var(--text);padding:12px;border-radius:11px;text-align:left;cursor:pointer;font-size:15px}
+.drawer-action{background:var(--surface-2);border:1px solid var(--line);font-weight:600}
+.drawer-action:hover,.drawer-item:hover{background:var(--surface-2)}
+.drawer-section{font-size:12px;color:var(--text-2);padding:12px 12px 3px;text-transform:uppercase;letter-spacing:.06em}
+.drawer-list{overflow:auto;min-height:60px}
+.drawer-chat{display:flex;align-items:center;gap:8px}
+.drawer-chat button:first-child{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-chat .delete-chat{padding:7px;color:var(--text-2)}
+.drawer-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
+.settings-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.settings-row label{font-size:14px}
+.settings-row small{display:block;color:var(--text-2);font-size:12px}
+@media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+
 @media (max-width: 380px) { .brand .status { display: none; } .points { min-width: 80px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer" aria-label="Main menu">
+  <div class="drawer-head"><strong>NeoNew AI</strong><button class="icon-btn" type="button" onclick="closeDrawer()" aria-label="Close menu">✕</button></div>
+  <button class="drawer-action" type="button" onclick="newChat()">＋ New chat</button>
+  <button class="drawer-item" type="button" onclick="showChatHistory()">▤ Chats / History</button>
+  <button class="drawer-item" type="button" onclick="openMemorySettings()">◉ Memory</button>
+  <button class="drawer-item" type="button" onclick="openStorageSettings()">▣ Storage</button>
+  <button class="drawer-item" type="button" onclick="openSettings()">⚙ Settings</button>
+  <div class="drawer-section">Recent chats</div>
+  <div class="drawer-list" id="drawer-chats"></div>
+  <div class="drawer-foot"><button class="drawer-item" type="button" onclick="accountClick();closeDrawer()">◎ Account / Sign in</button></div>
+</aside>
 <div class="app">
   <header class="topbar">
+    <button class="icon-btn" type="button" onclick="openDrawer()" aria-label="Open menu">☰</button>
     <div class="brand">
       <span class="mark" aria-hidden="true">N</span>
       <div>
@@ -228,6 +263,34 @@ button, input, textarea { font: inherit; color: inherit; }
   </div>
 </div>
 
+<div class="screen" id="settings-screen" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="dialog">
+    <button class="close" type="button" onclick="closeSettings()" aria-label="Close">×</button>
+    <h2 id="settings-title">Settings</h2>
+    <p>NeoNew AI ko apne hisaab se set karo.</p>
+    <div class="settings-row"><div><label for="setting-memory">Chat memory</label><small>Recent context ko future replies ke liye save kare</small></div><label class="switch"><input id="setting-memory" type="checkbox" onchange="setMemory(this.checked);$('mem-toggle').checked=this.checked"><span class="slider"></span></label></div>
+    <div class="settings-row"><div><label for="setting-save">Save chat history</label><small>Chats is device par store honge</small></div><label class="switch"><input id="setting-save" type="checkbox" checked onchange="setSaveChats(this.checked)"><span class="slider"></span></label></div>
+    <button class="ghost" type="button" onclick="exportChats()">Export chats</button>
+    <button class="ghost" type="button" onclick="clearAllChats()">Delete all saved chats</button>
+  </div>
+</div>
+<div class="screen" id="storage-screen" role="dialog" aria-modal="true" aria-labelledby="storage-title">
+  <div class="dialog">
+    <button class="close" type="button" onclick="closeStorageSettings()" aria-label="Close">×</button>
+    <h2 id="storage-title">Storage</h2>
+    <p id="storage-info">Saved chats and memory are stored on this device. Sign in to sync memory with your account.</p>
+    <button class="ghost" type="button" onclick="exportChats()">Download chat backup</button>
+    <button class="ghost" type="button" onclick="clearAllChats()">Clear saved chats</button>
+  </div>
+</div>
+<div class="screen" id="history-screen" role="dialog" aria-modal="true" aria-labelledby="history-title">
+  <div class="dialog">
+    <button class="close" type="button" onclick="closeHistory()" aria-label="Close">×</button>
+    <h2 id="history-title">Your chats</h2>
+    <p>Saved conversations on this device.</p>
+    <div id="history-list"></div>
+  </div>
+</div>
 <div class="screen" id="mo" role="dialog" aria-modal="true" aria-labelledby="premium-title">
   <div class="dialog">
     <button class="close" type="button" onclick="closePremium()" aria-label="Close">×</button>
@@ -298,6 +361,10 @@ let pts = parseInt(localStorage.getItem('np'), 10);
 let busy = false;
 let memOn = localStorage.getItem('nmemon') !== 'false';
 let chatHistory = safeParse(localStorage.getItem('nmem'), []);
+let conversations = safeParse(localStorage.getItem('nchats'), []);
+let activeChatId = localStorage.getItem('nactivechat') || '';
+let activeMessages = [];
+let saveChats = localStorage.getItem('nsavechats') !== 'false';
 let pending = [];
 let authMode = 'in';
 let fb = null;
@@ -535,6 +602,8 @@ function toggleMic() {
 }
 
 function addMessage(role, text) {
+  activeMessages.push({ role, text, at: Date.now() });
+  persistActiveChat();
   const welcome = $('ws');
   if (welcome) welcome.remove();
   const chat = $('chat');
@@ -573,6 +642,82 @@ function showTyping() {
 function hideTyping() {
   const t = $('typing');
   if (t) t.remove();
+}
+
+
+function openDrawer(){ $('drawer').classList.add('show'); $('drawer-backdrop').classList.add('show'); renderDrawerChats(); }
+function closeDrawer(){ $('drawer').classList.remove('show'); $('drawer-backdrop').classList.remove('show'); }
+function persistActiveChat(){
+  if(!saveChats || !activeMessages.length) return;
+  if(!activeChatId) activeChatId='chat-'+Date.now();
+  const first=activeMessages.find(m=>m.role==='user');
+  const title=(first?.text||'New chat').slice(0,48);
+  const index=conversations.findIndex(x=>x.id===activeChatId);
+  const item={id:activeChatId,title,messages:activeMessages.slice(-100),updatedAt:Date.now()};
+  if(index>=0) conversations[index]=item; else conversations.unshift(item);
+  conversations.sort((a,b)=>b.updatedAt-a.updatedAt);
+  conversations=conversations.slice(0,100);
+  localStorage.setItem('nchats',JSON.stringify(conversations));
+  localStorage.setItem('nactivechat',activeChatId);
+  renderDrawerChats();
+}
+function renderDrawerChats(){
+  const host=$('drawer-chats'); if(!host)return; host.textContent='';
+  conversations.slice(0,12).forEach(item=>{
+    const wrap=document.createElement('div');wrap.className='drawer-chat';
+    const b=document.createElement('button');b.className='drawer-item';b.type='button';b.textContent=item.title||'Untitled chat';b.onclick=()=>openSavedChat(item.id);
+    const d=document.createElement('button');d.className='drawer-item delete-chat';d.type='button';d.textContent='×';d.setAttribute('aria-label','Delete chat');d.onclick=()=>deleteChat(item.id);
+    wrap.append(b,d);host.append(wrap);
+  });
+  if(!conversations.length){const p=document.createElement('p');p.className='muted';p.textContent='No saved chats yet.';host.append(p);}
+}
+function renderConversation(messages){
+  $('chat').textContent='';
+  const welcome=document.createElement('section');welcome.className='welcome';welcome.id='ws';
+  if(!messages.length){welcome.innerHTML='<h2>Namaste, kya jaanna chahte ho?</h2><p>Hindi ya English mein poochho. Photo, PDF ya audio bhi bhej sakte ho.</p>'; $('chat').append(welcome);return;}
+  messages.forEach(m=>addMessageToView(m.role,m.text));
+}
+function addMessageToView(role,text){
+  const row=document.createElement('div');row.className='row '+(role==='user'?'user':'ai');
+  if(role==='user'){const b=document.createElement('div');b.className='bubble';b.textContent=text;row.append(b);}
+  else{const a=document.createElement('div');a.className='avatar';a.textContent='N';a.setAttribute('aria-hidden','true');const b=document.createElement('div');b.className='text';b.textContent=text;row.append(a,b);}
+  $('chat').append(row);
+}
+function newChat(){activeChatId='';activeMessages=[];localStorage.removeItem('nactivechat');renderConversation([]);closeDrawer();$('mi').focus();}
+function openSavedChat(id){
+  const item=conversations.find(x=>x.id===id);if(!item)return;
+  activeChatId=id;activeMessages=Array.isArray(item.messages)?item.messages.slice():[];
+  localStorage.setItem('nactivechat',id);renderConversation(activeMessages);closeDrawer();
+}
+function deleteChat(id){
+  conversations=conversations.filter(x=>x.id!==id);localStorage.setItem('nchats',JSON.stringify(conversations));
+  if(activeChatId===id)newChat();renderDrawerChats();renderHistoryList();
+}
+function showChatHistory(){renderHistoryList();$('history-screen').classList.add('show');closeDrawer();}
+function renderHistoryList(){
+ const host=$('history-list');host.textContent='';
+ if(!conversations.length){host.textContent='Abhi koi saved chat nahi hai.';return;}
+ conversations.forEach(item=>{const b=document.createElement('button');b.className='ghost';b.type='button';b.textContent=item.title+' · '+new Date(item.updatedAt).toLocaleDateString();b.onclick=()=>{openSavedChat(item.id);closeHistory();};host.append(b);});
+}
+function closeHistory(){$('history-screen').classList.remove('show');}
+function openSettings(){$('setting-memory').checked=memOn;$('setting-save').checked=saveChats;$('settings-screen').classList.add('show');closeDrawer();}
+function closeSettings(){$('settings-screen').classList.remove('show');}
+function openMemorySettings(){openAcct();closeDrawer();}
+function openStorageSettings(){
+ $('storage-info').textContent='Saved chats: '+conversations.length+'. Chat history is stored in this browser on this device. Memory sync requires sign-in.';
+ $('storage-screen').classList.add('show');closeDrawer();
+}
+function closeStorageSettings(){$('storage-screen').classList.remove('show');}
+function setSaveChats(on){saveChats=on;localStorage.setItem('nsavechats',String(on));if(!on){localStorage.removeItem('nchats');conversations=[];renderDrawerChats();}}
+function exportChats(){
+ const data=JSON.stringify({exportedAt:new Date().toISOString(),chats:conversations,memory:chatHistory},null,2);
+ const blob=new Blob([data],{type:'application/json'});const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='neonew-backup.json';a.click();URL.revokeObjectURL(url);
+}
+function clearAllChats(){
+ if(!confirm('Saare saved chats delete kar dein?'))return;
+ conversations=[];activeMessages=[];activeChatId='';localStorage.removeItem('nchats');localStorage.removeItem('nactivechat');
+ renderDrawerChats();renderHistoryList();renderConversation([]);setHint('Saved chats delete ho gaye.');
 }
 
 function saveHistory() {
@@ -848,6 +993,9 @@ function renderAccount() {
 $('mo').addEventListener('click', e => {
   if (e.target === $('mo')) closePremium();
 });
+['auth', 'acct', 'settings-screen', 'storage-screen', 'history-screen'].forEach(id => {
+  $(id).addEventListener('click', e => { if(e.target === $(id)) $(id).classList.remove('show'); });
+});
 ['auth', 'acct'].forEach(id => {
   $(id).addEventListener('click', e => {
     if (e.target === $(id)) $(id).classList.remove('show');
@@ -869,6 +1017,13 @@ dailyCheck();
 renderPoints();
 renderAccount();
 $('mem-toggle').checked = memOn;
+$('setting-memory').checked = memOn;
+$('setting-save').checked = saveChats;
+if(activeChatId){
+  const restored=conversations.find(x=>x.id===activeChatId);
+  if(restored){activeMessages=Array.isArray(restored.messages)?restored.messages.slice():[];renderConversation(activeMessages);}
+}
+renderDrawerChats();
 $('mic').hidden = !SpeechRec;
 loadFirebase().catch(() => {});
 
