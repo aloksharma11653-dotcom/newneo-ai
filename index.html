@@ -244,12 +244,12 @@ body{background:var(--bg)}
   <main class="chat" id="chat" role="log" aria-live="polite">
     <section class="welcome" id="ws">
       <h2>Aaj main aapki kya madad kar sakta hoon?</h2>
-      <p>Hindi, English ya Hinglish mein kuch bhi poochhein.</p>
+      <p>Ask me anything.</p>
       <div class="suggest">
         <button type="button" onclick="sc('Study &amp; Homework Help')">📚 Study &amp; Homework Help</button>
-        <button type="button" onclick="sc('Mere liye ek story ya script likho')">✍️ Write a Story or Script</button>
-        <button type="button" onclick="sc('Is topic ko simple Hindi mein samjhao')">💬 Explain in Simple Hindi/Hinglish</button>
-        <button type="button" onclick="sc('Mujhe kuch creative ideas do')">💡 Generate Creative Ideas</button>
+        <button type="button" onclick="sc('Write a story or script')">✍️ Write a Story or Script</button>
+        <button type="button" onclick="sc('Explain a topic simply')">💬 Explain in Simple Hindi/Hinglish</button>
+        <button type="button" onclick="sc('Give me creative ideas')">💡 Generate Creative Ideas</button>
       </div>
     </section>
   </main>
@@ -267,7 +267,7 @@ body{background:var(--bg)}
       <button class="icon-btn" id="plus" type="button" onclick="toggleMenu(event)" aria-label="Add attachment">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       </button>
-      <textarea id="mi" rows="1" placeholder="Message likho..." aria-label="Message" onkeydown="hk(event)" oninput="autosize(this)"></textarea>
+      <textarea id="mi" rows="1" placeholder="Ask anything..." aria-label="Message" onkeydown="hk(event)" oninput="autosize(this)"></textarea>
       <button class="icon-btn" id="mic" type="button" onclick="toggleMic()" aria-label="Voice input">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
       </button>
@@ -305,11 +305,11 @@ body{background:var(--bg)}
   <div class="dialog">
     <button class="close" type="button" onclick="closeAcct()" aria-label="Close">×</button>
     <h2 id="acct-name">Guest</h2>
-    <p id="acct-email">Sign in nahi hai</p>
+    <p id="acct-email">Not signed in</p>
     <div class="setting">
       <div>
         <div>Memory</div>
-        <div class="muted">Pichli baatein yaad rakhega</div>
+        <div class="muted">Remember useful details from previous chats</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="mem-toggle" onchange="setMemory(this.checked)"/>
@@ -326,8 +326,8 @@ body{background:var(--bg)}
     <button class="close" type="button" onclick="closeSettings()" aria-label="Close">×</button>
     <h2 id="settings-title">Settings</h2>
     <p>BrainSpark ko apne hisaab se set karo.</p>
-    <div class="settings-row"><div><label for="setting-memory">Chat memory</label><small>Recent context ko future replies ke liye save kare</small></div><label class="switch"><input id="setting-memory" type="checkbox" onchange="setMemory(this.checked);$('mem-toggle').checked=this.checked"><span class="slider"></span></label></div>
-    <div class="settings-row"><div><label for="setting-save">Save chat history</label><small>Chats is device par store honge</small></div><label class="switch"><input id="setting-save" type="checkbox" checked onchange="setSaveChats(this.checked)"><span class="slider"></span></label></div>
+    <div class="settings-row"><div><label for="setting-memory">Chat memory</label><small>Save useful context for future replies</small></div><label class="switch"><input id="setting-memory" type="checkbox" onchange="setMemory(this.checked);$('mem-toggle').checked=this.checked"><span class="slider"></span></label></div>
+    <div class="settings-row"><div><label for="setting-save">Save chat history</label><small>Chats are stored on this device</small></div><label class="switch"><input id="setting-save" type="checkbox" checked onchange="setSaveChats(this.checked)"><span class="slider"></span></label></div>
     <button class="ghost" type="button" onclick="exportChats()">Export chats</button>
     <button class="ghost" type="button" onclick="clearAllChats()">Delete all saved chats</button>
   </div>
@@ -336,7 +336,7 @@ body{background:var(--bg)}
   <div class="dialog">
     <button class="close" type="button" onclick="closeStorageSettings()" aria-label="Close">×</button>
     <h2 id="storage-title">Storage</h2>
-    <p id="storage-info">Saved chats and memory are stored on this device. Sign in to sync memory with your account.</p>
+    <p id="storage-info">Saved chats and memory are stored on this device. Sign in to sync memory across devices.</p>
     <button class="ghost" type="button" onclick="exportChats()">Download chat backup</button>
     <button class="ghost" type="button" onclick="clearAllChats()">Clear saved chats</button>
   </div>
@@ -353,7 +353,7 @@ body{background:var(--bg)}
   <div class="dialog">
     <button class="close" type="button" onclick="closePremium()" aria-label="Close">×</button>
     <h2 id="premium-title">BrainSpark Premium</h2>
-    <p>Daily points khatam? Premium mein unlimited chat karo.</p>
+    <p>Out of daily points? Upgrade for unlimited chat.</p>
     <div class="price"><strong>₹99</strong></div>
     <ul class="perks">
       <li>Unlimited messages</li>
@@ -365,7 +365,7 @@ body{background:var(--bg)}
     <div class="code-row" id="crow" hidden>
       <input class="input" id="ci" type="text" placeholder="Enter code" autocomplete="off" aria-label="Payment code"/>
       <button class="primary" type="button" onclick="verify()">Activate premium</button>
-      <p class="error" id="cerr" hidden>Payment verification abhi available nahi hai.</p>
+      <p class="error" id="cerr" hidden>Payment verification is not available yet.</p>
     </div>
   </div>
 </div>
@@ -376,9 +376,9 @@ const COST_PER_MSG = 10;
 const MAX_LEN = 2000;
 const MAX_FILE_BYTES = 2.5 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 2.5 * 1024 * 1024;
-const MEM_TURNS = 12;
-const MEM_MAX = 40;
-const UPI = 'upi://pay?pa=9368660880@ptsbi&pn=NeoNew&am=99&cu=INR';
+const MEM_TURNS = 26;
+const MEM_MAX = 400;
+const UPI = 'upi://pay?pa=9368660880@ptsbi&pn=BrainSpark&am=99&cu=INR';
 const CHAT_URL = '/api/chat';
 
 const FIREBASE_CONFIG = {
@@ -402,16 +402,16 @@ const EXT_MIME = {
 };
 
 const AUTH_MSG = {
-  'auth/invalid-credential': 'Email ya password galat hai.',
-  'auth/user-not-found': 'Ye account nahi mila.',
-  'auth/wrong-password': 'Password galat hai.',
-  'auth/email-already-in-use': 'Ye email pehle se registered hai.',
-  'auth/invalid-email': 'Email sahi nahi hai.',
-  'auth/weak-password': 'Password kam se kam 6 characters ka rakho.',
-  'auth/popup-closed-by-user': 'Sign-in popup band ho gaya.',
-  'auth/operation-not-allowed': 'Ye login method Firebase mein enable karna hoga.',
-  'auth/unauthorized-domain': 'Ye domain Firebase mein authorized nahi hai.',
-  'auth/account-exists-with-different-credential': 'Ye email kisi aur login method se linked hai.'
+  'auth/invalid-credential': 'Incorrect email or password.',
+  'auth/user-not-found': 'Account not found.',
+  'auth/wrong-password': 'Incorrect password.',
+  'auth/email-already-in-use': 'This email is already registered.',
+  'auth/invalid-email': 'Please enter a valid email address.',
+  'auth/weak-password': 'Password must be at least 6 characters.',
+  'auth/popup-closed-by-user': 'Sign-in window was closed.',
+  'auth/operation-not-allowed': 'This sign-in method must be enabled in Firebase.',
+  'auth/unauthorized-domain': 'This domain is not authorized in Firebase.',
+  'auth/account-exists-with-different-credential': 'This email is linked to another sign-in method.'
 };
 
 let prem = localStorage.getItem('npm') === 'true';
@@ -503,7 +503,7 @@ function pay() { window.location.href = UPI; }
 
 function verify() {
   $('ci').value = '';
-  $('cerr').textContent = 'Payment code verification server se connected nahi hai. Premium abhi activate nahi hua.';
+  $('cerr').textContent = 'Payment code verification is not connected. Premium has not been activated.';
   $('cerr').hidden = false;
 }
 
@@ -566,7 +566,7 @@ function compressImage(file) {
 
 async function fileToPayload(file) {
   const mime = mimeOf(file);
-  if (!mime) throw new Error(file.name + ' ka type pehchana nahi gaya.');
+  if (!mime) throw new Error(file.name + ' has an unsupported file type.');
 
   if (mime.startsWith('image/')) {
     const blob = await compressImage(file);
@@ -576,7 +576,7 @@ async function fileToPayload(file) {
   }
 
   if (file.size > MAX_FILE_BYTES) {
-    throw new Error(file.name + ' bahut bada hai. Max 2.5 MB tak file bhej sakte ho.');
+    throw new Error(file.name + ' is too large. Maximum file size is 2.5 MB.');
   }
   return { name: file.name, mime, size: file.size, data: await blobToBase64(file) };
 }
@@ -587,7 +587,7 @@ async function onFiles(input) {
       const a = await fileToPayload(file);
       const total = pending.reduce((sum, x) => sum + x.size, 0) + a.size;
       if (total > MAX_TOTAL_BYTES) {
-        setHint('Ek message mein total 2.5 MB tak hi attach kar sakte ho.', true);
+        setHint('You can attach up to 2.5 MB per message.', true);
         break;
       }
       pending.push(a);
@@ -625,7 +625,7 @@ const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 function toggleMic() {
   if (!SpeechRec) {
-    setHint('Is browser mein voice input nahi hai. Chrome use karein.', true);
+    setHint('Voice input is not supported in this browser. Try Chrome.', true);
     return;
   }
   if (listening) {
@@ -633,7 +633,7 @@ function toggleMic() {
     return;
   }
   rec = new SpeechRec();
-  rec.lang = 'hi-IN';
+  rec.lang = 'en-US';
   rec.interimResults = true;
   rec.continuous = false;
   rec.onresult = e => {
@@ -642,7 +642,7 @@ function toggleMic() {
     autosize(input);
   };
   rec.onerror = e => {
-    setHint('Mic error: ' + e.error, true);
+    setHint('Microphone error: ' + e.error, true);
   };
   rec.onend = () => {
     listening = false;
@@ -655,7 +655,7 @@ function toggleMic() {
   } catch (error) {
     listening = false;
     $('mic').classList.remove('on');
-    setHint('Mic start nahi hua. Browser permission check karke dobara try karein.', true);
+    setHint('Could not start the microphone. Check browser permissions and try again.', true);
   }
 }
 
@@ -711,15 +711,15 @@ function typeAIText(body, text) {
 }
 function aiAction(action, text) {
   if (action === 'copy') {
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => setHint('Text copied.')).catch(() => setHint('Copy nahi ho paya.', true));
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => setHint('Text copied.')).catch(() => setHint('Could not copy the text.', true));
     else setHint('Copy is not supported in this browser.', true);
   } else if (action === 'share') {
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
   } else if (action === 'speak') {
-    if (!('speechSynthesis' in window)) { setHint('Read aloud supported nahi hai.', true); return; }
+    if (!('speechSynthesis' in window)) { setHint('Read aloud is not supported in this browser.', true); return; }
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'hi-IN';
+    utterance.lang = 'en-US';
     speechSynthesis.speak(utterance);
   } else if (action === 'regen') {
     const last = [...activeMessages].reverse().find(message => message.role === 'user');
@@ -770,7 +770,7 @@ function renderDrawerChats(){
 function renderConversation(messages){
   $('chat').textContent='';
   const welcome=document.createElement('section');welcome.className='welcome';welcome.id='ws';
-  if(!messages.length){welcome.innerHTML='<h2>Namaste, kya jaanna chahte ho?</h2><p>Hindi ya English mein poochho. Photo, PDF ya audio bhi bhej sakte ho.</p>'; $('chat').append(welcome);return;}
+  if(!messages.length){welcome.innerHTML='<h2>How can I help you today?</h2><p>Ask in English. Photo, PDF ya audio bhi bhej sakte ho.</p>'; $('chat').append(welcome);return;}
   messages.forEach(m=>addMessageToView(m.role,m.text));
 }
 function addMessageToView(role,text){
@@ -792,7 +792,7 @@ function deleteChat(id){
 function showChatHistory(){renderHistoryList();$('history-screen').classList.add('show');closeDrawer();}
 function renderHistoryList(){
  const host=$('history-list');host.textContent='';
- if(!conversations.length){host.textContent='Abhi koi saved chat nahi hai.';return;}
+ if(!conversations.length){host.textContent='No saved chats yet.';return;}
  conversations.forEach(item=>{const b=document.createElement('button');b.className='ghost';b.type='button';b.textContent=item.title+' · '+new Date(item.updatedAt).toLocaleDateString();b.onclick=()=>{openSavedChat(item.id);closeHistory();};host.append(b);});
 }
 function closeHistory(){$('history-screen').classList.remove('show');}
@@ -800,7 +800,7 @@ function openSettings(){$('setting-memory').checked=memOn;$('setting-save').chec
 function closeSettings(){$('settings-screen').classList.remove('show');}
 function openMemorySettings(){openAcct();closeDrawer();}
 function openStorageSettings(){
- $('storage-info').textContent='Saved chats: '+conversations.length+'. Chat history is stored in this browser on this device. Memory sync requires sign-in.';
+ $('storage-info').textContent='Saved chats: '+conversations.length+'. Chat history is stored in this browser on this device. Sign in to sync memory.';
  $('storage-screen').classList.add('show');closeDrawer();
 }
 function closeStorageSettings(){$('storage-screen').classList.remove('show');}
@@ -811,9 +811,9 @@ function exportChats(){
  const a=document.createElement('a');a.href=url;a.download='brainspark-backup.json';a.click();URL.revokeObjectURL(url);
 }
 function clearAllChats(){
- if(!confirm('Saare saved chats delete kar dein?'))return;
+ if(!confirm('Delete all saved chats?'))return;
  conversations=[];activeMessages=[];activeChatId='';localStorage.removeItem('nchats');localStorage.removeItem('nactivechat');
- renderDrawerChats();renderHistoryList();renderConversation([]);setHint('Saved chats delete ho gaye.');
+ renderDrawerChats();renderHistoryList();renderConversation([]);setHint('Saved chats deleted.');
 }
 
 function saveHistory() {
@@ -846,7 +846,7 @@ function setMemory(on) {
 function clearMemory() {
   chatHistory = [];
   saveHistory();
-  setHint('Memory clear ho gayi.');
+  setHint('Memory cleared.');
 }
 
 async function send() {
@@ -855,14 +855,14 @@ async function send() {
   const text = input.value.trim();
   if (!text && pending.length === 0) return;
   if (text.length > MAX_LEN) {
-    setHint('Message ' + MAX_LEN + ' characters se chhota rakho.', true);
+    setHint('Message ' + MAX_LEN + ' must be shorter.', true);
     return;
   }
   if (!prem && pts < COST_PER_MSG) { openPremium(); return; }
   if (listening) rec.stop();
 
   const files = pending;
-  const userText = text || 'Is file ke baare mein batao.';
+  const userText = text || 'Please explain this file.';
   const parts = [{ text: userText }];
   files.forEach(a => parts.push({ inlineData: { mimeType: a.mime, data: a.data } }));
   const fileNote = files.length ? '\n' + files.map(a => '📎 ' + a.name).join('\n') : '';
@@ -897,7 +897,7 @@ async function send() {
     if (!res.ok || !data.reply) {
       pending = files;
       renderChips();
-      addMessage('ai', '⚠️ ' + (data.error || 'Kuch gadbad hui, thodi der baad try karein.'));
+      addMessage('ai', '⚠️ ' + (data.error || 'Something went wrong. Please try again later.'));
     } else {
       addMessage('ai', data.reply);
       if (memOn) {
@@ -984,7 +984,7 @@ function loadFirebase() {
 }
 
 function authErr(e) {
-  return AUTH_MSG[e.code] || 'Login nahi ho paya. Dobara try karein.';
+  return AUTH_MSG[e.code] || 'Sign-in failed. Please try again.';
 }
 
 function showAuthError(text) {
@@ -1081,7 +1081,7 @@ function renderAccount() {
   } else {
     btn.textContent = 'Sign in';
     $('acct-name').textContent = 'Guest';
-    $('acct-email').textContent = 'Sign in nahi hai';
+    $('acct-email').textContent = 'Not signed in';
     $('signout').hidden = true;
   }
 }
