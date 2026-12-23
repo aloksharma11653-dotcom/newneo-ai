@@ -244,7 +244,7 @@ button, input, textarea { font: inherit; color: inherit; }
     <div class="code-row" id="crow" hidden>
       <input class="input" id="ci" type="text" placeholder="Enter code" autocomplete="off" aria-label="Payment code"/>
       <button class="primary" type="button" onclick="verify()">Activate premium</button>
-      <p class="error" id="cerr" hidden>Invalid code. Try again.</p>
+      <p class="error" id="cerr" hidden>Payment verification abhi available nahi hai.</p>
     </div>
   </div>
 </div>
@@ -257,7 +257,6 @@ const MAX_FILE_BYTES = 2.5 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 2.5 * 1024 * 1024;
 const MEM_TURNS = 12;
 const MEM_MAX = 40;
-const PREMIUM_CODE = 'NEONEW99';
 const UPI = 'upi://pay?pa=9368660880@ptsbi&pn=NeoNew&am=99&cu=INR';
 const CHAT_URL = '/api/chat';
 
@@ -302,6 +301,7 @@ let chatHistory = safeParse(localStorage.getItem('nmem'), []);
 let pending = [];
 let authMode = 'in';
 let fb = null;
+let fbPromise = null;
 let currentUser = null;
 let rec = null;
 let listening = false;
@@ -377,18 +377,9 @@ function toggleCode() {
 function pay() { window.location.href = UPI; }
 
 function verify() {
-  const code = $('ci').value.trim();
-  if (code === PREMIUM_CODE) {
-    prem = true;
-    localStorage.setItem('npm', 'true');
-    $('cerr').hidden = true;
-    $('ci').value = '';
-    renderPoints();
-    closePremium();
-    addMessage('ai', 'Premium activated. Ab unlimited chat karo.');
-  } else {
-    $('cerr').hidden = false;
-  }
+  $('ci').value = '';
+  $('cerr').textContent = 'Payment code verification server se connected nahi hai. Premium abhi activate nahi hua.';
+  $('cerr').hidden = false;
 }
 
 function toggleMenu(e) {
@@ -428,10 +419,16 @@ function compressImage(file) {
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const context = canvas.getContext('2d');
+      if (!context) {
+        URL.revokeObjectURL(url);
+        resolve(null);
+        return;
+      }
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
       canvas.toBlob(blob => {
         URL.revokeObjectURL(url);
-        resolve(blob);
+        resolve(blob || null);
       }, 'image/jpeg', 0.85);
     };
     img.onerror = () => {
@@ -526,9 +523,15 @@ function toggleMic() {
     listening = false;
     $('mic').classList.remove('on');
   };
-  rec.start();
-  listening = true;
-  $('mic').classList.add('on');
+  try {
+    rec.start();
+    listening = true;
+    $('mic').classList.add('on');
+  } catch (error) {
+    listening = false;
+    $('mic').classList.remove('on');
+    setHint('Mic start nahi hua. Browser permission check karke dobara try karein.', true);
+  }
 }
 
 function addMessage(role, text) {
@@ -683,17 +686,19 @@ function sc(text) {
   send();
 }
 
-async function loadFirebase() {
-  if (fb) return fb;
-  if (FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) return null;
+function loadFirebase() {
+  if (fb) return Promise.resolve(fb);
+  if (fbPromise) return fbPromise;
+  if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) return Promise.resolve(null);
 
-  const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}`;
+  fbPromise = (async () => {
+    const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}`;
 
-  const appMod = await import(`${base}/firebase-app.js`);
-  const authMod = await import(`${base}/firebase-auth.js`);
-  const dbMod = await import(`${base}/firebase-firestore.js`);
+    const appMod = await import(`${base}/firebase-app.js`);
+    const authMod = await import(`${base}/firebase-auth.js`);
+    const dbMod = await import(`${base}/firebase-firestore.js`);
 
-  const app = appMod.initializeApp(FIREBASE_CONFIG);
+    const app = appMod.initializeApp(FIREBASE_CONFIG);
   const auth = authMod.getAuth(app);
   const db = dbMod.getFirestore(app);
 
@@ -727,8 +732,14 @@ async function loadFirebase() {
   }
 });
 
-  fb = { ...authMod, ...dbMod, auth, db };
-  return fb;
+    fb = { ...authMod, ...dbMod, auth, db };
+    return fb;
+  })().catch(error => {
+    fbPromise = null;
+    throw error;
+  });
+
+  return fbPromise;
 }
 
 function authErr(e) {
