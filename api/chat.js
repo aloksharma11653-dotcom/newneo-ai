@@ -143,6 +143,15 @@ export default async function handler(req, res) {
   }
 
   let body = req.body;
+  try {
+    const bodySize = Buffer.byteLength(typeof body === 'string' ? body : JSON.stringify(body || {}), 'utf8');
+    if (bodySize > 4 * 1024 * 1024) {
+      return res.status(413).json({ error: 'Files ka total size zyada hai. Chhoti files bhej kar try karein.' });
+    }
+  } catch {
+    return res.status(400).json({ error: 'Request format sahi nahi hai.' });
+  }
+
   if (typeof body === 'string') {
     try {
       body = JSON.parse(body);
@@ -162,17 +171,24 @@ export default async function handler(req, res) {
     : '';
 
   try {
-    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        contents: checked.contents,
-        systemInstruction: { parts: [{ text: buildSystem(userName) }] },
-        generationConfig: { temperature: 0.7, topP: 0.95, maxOutputTokens: 2048 },
-        safetySettings: SAFETY
-      })
+    const requestBody = JSON.stringify({
+      contents: checked.contents,
+      systemInstruction: { parts: [{ text: buildSystem(userName) }] },
+      generationConfig: { temperature: 0.7, topP: 0.95, maxOutputTokens: 2048 },
+      safetySettings: SAFETY
     });
-    const data = await upstream.json();
+    let upstream;
+    let data;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: requestBody
+      });
+      data = await upstream.json().catch(() => ({}));
+      if (![429, 500, 502, 503, 504].includes(upstream.status) || attempt === 2) break;
+      await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)));
+    }
 
     if (data.promptFeedback?.blockReason) {
       return res.status(200).json({ reply: SAFE_REPLY });
