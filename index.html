@@ -205,6 +205,15 @@ body{background:var(--bg)}
  .ai-actions{gap:6px}
  .ai-actions button{min-height:32px;padding:7px 9px;font-size:11px}
 }
+
+/* Full-width AI response first, action controls below it */
+.row.ai{width:100%;max-width:100%;align-self:stretch;align-items:flex-start}
+.ai-content{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;min-width:0;width:calc(100% - 36px);max-width:calc(100% - 36px)}
+.ai-content .text{display:block;width:100%;max-width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.ai-actions{display:flex;width:100%;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:7px;margin:12px 0 4px}
+.ai-actions button{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 11px;margin:0;border:1px solid #343a46;border-radius:10px;background:#181b20!important;color:#c7cbd4!important;font:500 12px/1.2 var(--font);white-space:nowrap;box-shadow:none;cursor:pointer}
+.ai-actions button:hover,.ai-actions button:focus-visible{background:#242033!important;border-color:#8b5cf6;color:#f3f4f6!important}
+.ai-actions button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -678,9 +687,12 @@ function addMessage(role, text) {
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden', 'true');
     avatar.textContent = 'N';
+    const content = document.createElement('div');
+    content.className = 'ai-content';
     const body = document.createElement('div');
     body.className = 'text';
-    row.append(avatar, body);
+    content.appendChild(body);
+    row.append(avatar, content);
     typeAIText(body, text);
   }
 
@@ -776,7 +788,7 @@ function renderConversation(messages){
 function addMessageToView(role,text){
   const row=document.createElement('div');row.className='row '+(role==='user'?'user':'ai');
   if(role==='user'){const b=document.createElement('div');b.className='bubble';b.textContent=text;row.append(b);}
-  else{const a=document.createElement('div');a.className='avatar';a.textContent='N';a.setAttribute('aria-hidden','true');const b=document.createElement('div');b.className='text';b.textContent=text;row.append(a,b);}
+  else{const a=document.createElement('div');a.className='avatar';a.textContent='N';a.setAttribute('aria-hidden','true');const content=document.createElement('div');content.className='ai-content';const b=document.createElement('div');b.className='text';b.textContent=text;content.append(b);row.append(a,content);}
   $('chat').append(row);
 }
 function newChat(){activeChatId='';activeMessages=[];localStorage.removeItem('nactivechat');renderConversation([]);closeDrawer();$('mi').focus();}
