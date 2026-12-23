@@ -25,8 +25,8 @@ const SAFETY = [
   { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
 ];
 
-const BLOCKED_INPUT = 'Is tarah ke shabd allowed nahi hain. Dusre shabdon mein poochho.';
-const SAFE_REPLY = 'Is sawal ka jawab yahan nahi de sakta. Kuch aur poochho, main madad karunga 🙂';
+const BLOCKED_INPUT = 'That wording is not allowed. Please rephrase your message.';
+const SAFE_REPLY = 'I can't help with that request, but I can help with something else.';
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const MAX_TURNS = 30;
 const MAX_TEXT = 2000;
@@ -109,7 +109,7 @@ function rateOk(ip) {
 }
 
 function sanitize(raw) {
-  if (!Array.isArray(raw) || raw.length === 0) return { error: 'Message required' };
+  if (!Array.isArray(raw) || raw.length === 0) return { error: 'A message is required.' };
   const out = [];
   for (const turn of raw.slice(-MAX_TURNS)) {
     const role = turn?.role === 'model' ? 'model' : 'user';
@@ -130,12 +130,12 @@ function sanitize(raw) {
     if (parts.length) out.push({ role, parts });
   }
   const last = out[out.length - 1];
-  if (!last || last.role !== 'user') return { error: 'Message required' };
+  if (!last || last.role !== 'user') return { error: 'A message is required.' };
   return { contents: out };
 }
 
 function buildSystem(userName) {
-  const name = userName ? `\nUser ka naam: ${userName}. Usse naam se bula sakte ho.` : '';
+  const name = userName ? `\nUser's name: ${userName}. Usse naam se bula sakte ho.` : '';
   return SYSTEM_PROMPT + name;
 }
 
@@ -143,17 +143,17 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Only POST allowed' });
   if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden' });
   if (!rateOk(clientIp(req))) {
-    return res.status(429).json({ error: 'Bahut zyada requests. Ek minute baad try karein.' });
+    return res.status(429).json({ error: 'Too many requests. Please try again in one minute.' });
   }
 
   let body = req.body;
   try {
     const bodySize = Buffer.byteLength(typeof body === 'string' ? body : JSON.stringify(body || {}), 'utf8');
     if (bodySize > 4 * 1024 * 1024) {
-      return res.status(413).json({ error: 'Files ka total size zyada hai. Chhoti files bhej kar try karein.' });
+      return res.status(413).json({ error: 'The total file size is too large. Please try smaller files.' });
     }
   } catch {
-    return res.status(400).json({ error: 'Request format sahi nahi hai.' });
+    return res.status(400).json({ error: 'The request format is invalid.' });
   }
 
   if (typeof body === 'string') {
@@ -168,7 +168,7 @@ export default async function handler(req, res) {
   if (checked.error) return res.status(400).json({ error: checked.error });
 
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return res.status(500).json({ error: 'Server par API key set nahi hai.' });
+  if (!apiKey) return res.status(500).json({ error: 'The API key is not configured on the server.' });
 
   const userName = typeof body?.userName === 'string'
     ? body.userName.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 40).trim()
@@ -200,7 +200,7 @@ export default async function handler(req, res) {
     }
     if (!upstream.ok || data.error) {
       console.error('Gemini error:', data.error?.message);
-      return res.status(502).json({ error: 'AI abhi jawab nahi de paa raha, thodi der baad try karein.' });
+      return res.status(502).json({ error: 'The AI is temporarily unavailable. Please try again shortly.' });
     }
 
     let reply = (data.candidates?.[0]?.content?.parts || [])
@@ -224,6 +224,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ reply, sources });
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: 'Server mein kuch gadbad hui.' });
+    return res.status(500).json({ error: 'A server error occurred. Please try again.' });
   }
 }
