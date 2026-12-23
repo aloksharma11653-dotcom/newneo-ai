@@ -226,11 +226,11 @@ export default async function handler(req, res) {
     const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
     const sources = chunks
       .map(item => item.web)
-      .filter(item => item && typeof item.uri === 'string' && /^https?:\\/\\//i.test(item.uri))
+      .filter(item => item && typeof item.uri === 'string' && /^https?:\/\//i.test(item.uri))
       .slice(0, 5);
     if (sources.length) {
-      const sourceText = sources.map((item, index) => `[${index + 1}] ${item.title || 'Source'}: ${item.uri}`).join('\\n');
-      reply += `\\n\\nSources:\\n${sourceText}`;
+      const sourceText = sources.map((item, index) => `[${index + 1}] ${item.title || 'Source'}: ${item.uri}`).join('\n');
+      reply += `\n\nSources:\n${sourceText}`;
     }
     return res.status(200).json({ reply, sources });
   } catch (err) {
