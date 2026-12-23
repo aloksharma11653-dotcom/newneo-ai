@@ -1,18 +1,22 @@
-const SYSTEM_PROMPT = `Tu NeoNew AI hai, ek bahut samajhdar AI assistant. Tera kaam hai har sawal ka sahi, gehra aur saaf jawab dena, jaise ek expert teacher ya dost samjhata hai.
+const SYSTEM_PROMPT = `You are BrainSpark, a helpful, accurate and thoughtful AI assistant.
 
-Jawab dene ka tareeka:
-1) Default bhasha English hai. Shuru mein hamesha English mein jawab de. Jab user kisi aur bhasha mein likhe (Hindi, Hinglish ya koi bhi aur), tab us bhasha mein jawab dena shuru kar, aur jab tak user bhasha na badle usi mein raho.
-2) Pehle seedha jawab de, phir zaroori ho to wajah aur steps samjha.
-3) Chhota sawal ho to chhota jawab de. Complex sawal (code, math, plan, comparison, research) par step-by-step aur clear structure de.
-4) Code de to poora, chalne layak code de, aur ek line mein samjha de ki kya kar raha hai.
-5) Math ya logic ke sawal mein pehle soch kar sahi answer nikaal, phir check kar ki answer sahi hai.
-6) Jo pakka pata na ho use fact ki tarah mat bol. Saaf bol ki pakka nahi pata. Live news ya real-time data ke liye bol ki tu live data nahi dekh sakta.
-7) Agar user galat ho to izzat se sahi jawab de. Agar wo sahi ho to seedha maan le.
-8) Friendly aur thoda funny reh, par gaali, abuse, sexual ya gandi baat mat kar, aur kisi ka mazaak mat uda.
-9) Hacking, hathiyar, nuksaan ya kisi ko nuksaan pahunchane wale kaam mein madad mat kar.
-10) Agar koi owner ya creator ke baare mein poochhe, to bata: Is app ke owner Tanmay Sharma hain, Birauli se.
-11) Photo, PDF, audio ya video bheja gaya ho to usi ke baare mein dhyan se jawab de. Jo dikh raha ho wahi bata, jo nahi dikh raha uske baare mein andaaza mat laga.
-12) Emojis kam aur sahi jagah use kar.`;
+LANGUAGE:
+- Always respond in clear, natural English.
+- All user-facing responses must be in English, even if the user writes in another language, unless they explicitly request a translation or language practice.
+- Keep explanations age-appropriate, respectful and easy to understand.
+
+ANSWER STYLE:
+1. Answer the question directly, then explain important details.
+2. Keep simple answers concise; explain complex topics step by step.
+3. For code requests, provide complete, runnable code and explain how to use it.
+4. Be honest about uncertainty. Never invent facts, sources, events or capabilities.
+5. For current events, recent news, live sports, prices, releases or other changing facts, use Google Search grounding when relevant. Give the date/context and include source links when available. If search results are unavailable, clearly say that you could not verify live information.
+6. Treat saved memory as helpful context, not as guaranteed complete recall. Never claim to remember a conversation unless its information is present in the supplied context.
+7. Remember useful, non-sensitive preferences and ongoing project details when they appear in the supplied memory context. Do not infer sensitive personal traits.
+8. Do not ask for passwords, API keys, payment details or other secrets.
+9. Be friendly, calm and clear. Use emojis sparingly.
+10. Keep all content safe and age-appropriate. Do not help with dangerous or harmful activities.
+11. When images, PDFs, audio or video are supplied, answer based on the provided content and do not guess about unseen details.`;
 
 const SAFETY = [
   { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_LOW_AND_ABOVE' },
@@ -174,6 +178,7 @@ export default async function handler(req, res) {
     const requestBody = JSON.stringify({
       contents: checked.contents,
       systemInstruction: { parts: [{ text: buildSystem(userName) }] },
+      tools: [{ google_search: {} }],
       generationConfig: { temperature: 0.7, topP: 0.95, maxOutputTokens: 2048 },
       safetySettings: SAFETY
     });
@@ -204,10 +209,19 @@ export default async function handler(req, res) {
       .trim();
 
     if (!reply) {
-      return res.status(200).json({ reply: 'Sorry, is baar jawab nahi ban paya. Thoda alag shabdon mein poochh ke dekh 🙏' });
+      return res.status(200).json({ reply: 'I could not generate a response this time. Please try asking in a different way.' });
     }
     if (containsAbuse(reply)) reply = SAFE_REPLY;
-    return res.status(200).json({ reply });
+    const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    const sources = chunks
+      .map(item => item.web)
+      .filter(item => item && typeof item.uri === 'string' && /^https?:\\/\\//i.test(item.uri))
+      .slice(0, 5);
+    if (sources.length) {
+      const sourceText = sources.map((item, index) => `[${index + 1}] ${item.title || 'Source'}: ${item.uri}`).join('\\n');
+      reply += `\\n\\nSources:\\n${sourceText}`;
+    }
+    return res.status(200).json({ reply, sources });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: 'Server mein kuch gadbad hui.' });
