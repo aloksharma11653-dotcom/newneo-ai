@@ -26,7 +26,7 @@ const SAFETY = [
 ];
 
 const BLOCKED_INPUT = 'That wording is not allowed. Please rephrase your message.';
-const SAFE_REPLY = 'I can't help with that request, but I can help with something else.';
+const SAFE_REPLY = "I can't help with that request, but I can help with something else.";
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const MAX_TURNS = 30;
 const MAX_TEXT = 2000;
