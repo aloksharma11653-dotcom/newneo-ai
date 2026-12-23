@@ -27,7 +27,7 @@ const SAFETY = [
 
 const BLOCKED_INPUT = 'That wording is not allowed. Please rephrase your message.';
 const SAFE_REPLY = 'I can't help with that request, but I can help with something else.';
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const MAX_TURNS = 30;
 const MAX_TEXT = 2000;
 const ALLOWED_MIME = /^(image\/(jpeg|png|webp|heic)|video\/(mp4|quicktime|webm|3gpp)|audio\/(mpeg|wav|mp4|ogg)|application\/pdf|text\/plain)$/;
@@ -191,6 +191,17 @@ export default async function handler(req, res) {
         body: requestBody
       });
       data = await upstream.json().catch(() => ({}));
+      // If Search grounding is not enabled for this model/project, retry once without it.
+      if (!upstream.ok && attempt === 0 && data.error && /google_search|grounding|tool/i.test(data.error.message || '')) {
+        const fallbackBody = JSON.parse(requestBody);
+        delete fallbackBody.tools;
+        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify(fallbackBody)
+        });
+        data = await upstream.json().catch(() => ({}));
+      }
       if (![429, 500, 502, 503, 504].includes(upstream.status) || attempt === 2) break;
       await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)));
     }
