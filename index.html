@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d0f12"/>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <title>NeoNew AI</title>
+  <title>BrainSpark</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet"/>
@@ -187,7 +187,7 @@ body{background:var(--bg)}
 <body>
 <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
 <aside class="drawer" id="drawer" aria-label="Main menu">
-  <div class="drawer-head"><strong>NeoNew AI</strong><button class="icon-btn" type="button" onclick="closeDrawer()" aria-label="Close menu">✕</button></div>
+  <div class="drawer-head"><strong>BrainSpark</strong><button class="icon-btn" type="button" onclick="closeDrawer()" aria-label="Close menu">✕</button></div>
   <button class="drawer-action" type="button" onclick="newChat()">＋ New chat</button>
   <button class="drawer-item" type="button" onclick="showChatHistory()">▤ Chats / History</button>
   <button class="drawer-item" type="button" onclick="openMemorySettings()">◉ Memory</button>
@@ -203,7 +203,7 @@ body{background:var(--bg)}
     <div class="brand">
       <span class="mark" aria-hidden="true">✦✧</span>
       <div>
-        <h1>NeoNew AI</h1>
+        <h1>BrainSpark</h1>
         <p class="status"><span class="live" aria-hidden="true"></span>Online</p>
       </div>
     </div>
@@ -259,7 +259,7 @@ body{background:var(--bg)}
 <div class="screen" id="auth" role="dialog" aria-modal="true" aria-labelledby="auth-title">
   <div class="dialog">
     <button class="close" type="button" onclick="closeAuth()" aria-label="Close">×</button>
-    <h2 id="auth-title">Welcome to NeoNew</h2>
+    <h2 id="auth-title">Welcome to BrainSpark</h2>
     <p>Account se login karo, taaki aapki details ek jagah rahein.</p>
     <p class="error" id="a-setup" hidden>Login abhi setup nahi hua hai. Firebase config bharna hoga.</p>
     <div class="tabs">
@@ -302,7 +302,7 @@ body{background:var(--bg)}
   <div class="dialog">
     <button class="close" type="button" onclick="closeSettings()" aria-label="Close">×</button>
     <h2 id="settings-title">Settings</h2>
-    <p>NeoNew AI ko apne hisaab se set karo.</p>
+    <p>BrainSpark ko apne hisaab se set karo.</p>
     <div class="settings-row"><div><label for="setting-memory">Chat memory</label><small>Recent context ko future replies ke liye save kare</small></div><label class="switch"><input id="setting-memory" type="checkbox" onchange="setMemory(this.checked);$('mem-toggle').checked=this.checked"><span class="slider"></span></label></div>
     <div class="settings-row"><div><label for="setting-save">Save chat history</label><small>Chats is device par store honge</small></div><label class="switch"><input id="setting-save" type="checkbox" checked onchange="setSaveChats(this.checked)"><span class="slider"></span></label></div>
     <button class="ghost" type="button" onclick="exportChats()">Export chats</button>
@@ -329,7 +329,7 @@ body{background:var(--bg)}
 <div class="screen" id="mo" role="dialog" aria-modal="true" aria-labelledby="premium-title">
   <div class="dialog">
     <button class="close" type="button" onclick="closePremium()" aria-label="Close">×</button>
-    <h2 id="premium-title">NeoNew Premium</h2>
+    <h2 id="premium-title">BrainSpark Premium</h2>
     <p>Daily points khatam? Premium mein unlimited chat karo.</p>
     <div class="price"><strong>₹99</strong></div>
     <ul class="perks">
@@ -785,7 +785,7 @@ function setSaveChats(on){saveChats=on;localStorage.setItem('nsavechats',String(
 function exportChats(){
  const data=JSON.stringify({exportedAt:new Date().toISOString(),chats:conversations,memory:chatHistory},null,2);
  const blob=new Blob([data],{type:'application/json'});const url=URL.createObjectURL(blob);
- const a=document.createElement('a');a.href=url;a.download='neonew-backup.json';a.click();URL.revokeObjectURL(url);
+ const a=document.createElement('a');a.href=url;a.download='brainspark-backup.json';a.click();URL.revokeObjectURL(url);
 }
 function clearAllChats(){
  if(!confirm('Saare saved chats delete kar dein?'))return;
