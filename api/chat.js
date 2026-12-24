@@ -166,13 +166,13 @@ async function callGeminiFallback(messages, apiKey) {
 }
 
 
-async function callCloudflareFallback(messages, apiToken, accountId) {
+async function callCloudflareFallback(messages, apiToken, accountId, hasImages) {
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`;
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiToken },
     body: JSON.stringify({
-      model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+      model: hasImages ? '@cf/meta/llama-4-scout-17b-16e-instruct' : '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
       messages,
       temperature: 0.7,
       max_tokens: 2048
@@ -331,7 +331,7 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
     }
     if (!reply.trim() && cloudflareReady) {
       try {
-        reply = await callCloudflareFallback(messages, cloudflareApiToken, cloudflareAccountId);
+        reply = await callCloudflareFallback(messages, cloudflareApiToken, cloudflareAccountId, hasImages);
       } catch {
         return res.status(502).json({ error: 'All configured AI providers are temporarily unavailable. Please try again shortly.' });
       }
