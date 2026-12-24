@@ -6,10 +6,12 @@
 <meta name="theme-color" content="#0d0f12"/>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <title>BrainSpark</title>
+  <title>BrainSpark — Your AI Study &amp; Productivity Assistant</title>
+<meta name="description" content="BrainSpark is your AI assistant for study help, homework, coding, writing, creative ideas and everyday questions. Chat in Hindi, Hinglish or English."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'"/>
+<noscript><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet"/></noscript>
 <style>
 :root {
   --bg: #101010;
@@ -238,7 +240,7 @@ body{background:var(--bg)}
   <div class="drawer-list" id="drawer-chats"></div>
   <div class="drawer-foot"><button class="drawer-item" type="button" onclick="accountClick();closeDrawer()">◎ Account / Sign in</button></div>
 </aside>
-<div class="app">
+<div class="app" role="main">
   <header class="topbar">
     <button class="icon-btn" type="button" onclick="openDrawer()" aria-label="Open menu">☰</button>
     <div class="brand">
@@ -270,7 +272,7 @@ body{background:var(--bg)}
     <span id="modelNote">Fast everyday model</span>
   </div>
 
-  <main class="chat" id="chat" role="log" aria-live="polite">
+  <section class="chat" id="chat" role="log" aria-label="Conversation" aria-live="polite">
     <section class="welcome" id="ws">
       <h2>Aaj main aapki kya madad kar sakta hoon?</h2>
       <p>Ask me anything.</p>
@@ -283,7 +285,7 @@ body{background:var(--bg)}
         <button type="button" onclick="sc('Open Coding Workspace. Help me plan, write and debug code step by step. Ask which language or framework I am using if needed.')">💻 Coding Workspace</button>
       </div>
     </section>
-  </main>
+  </section>
 
   <footer class="composer">
     <div class="att-list" id="chips" hidden></div>
