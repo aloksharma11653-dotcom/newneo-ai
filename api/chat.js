@@ -172,7 +172,7 @@ async function callCloudflareFallback(messages, apiToken, accountId) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiToken },
     body: JSON.stringify({
-      model: '@cf/meta/llama-3.1-8b-instruct',
+      model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
       messages,
       temperature: 0.7,
       max_tokens: 2048
