@@ -226,7 +226,7 @@ body{background:var(--bg)}
   <div class="drawer-head"><strong>BrainSpark</strong><button class="icon-btn" type="button" onclick="closeDrawer()" aria-label="Close menu">✕</button></div>
   <button class="drawer-action" type="button" onclick="newChat()">＋ New chat</button>
   <button class="drawer-item" type="button" onclick="showChatHistory()">▤ Chats / History</button>
-  <button class="drawer-item" type="button" onclick="openMemorySettings()">◉ Memory</button>
+  <button class="drawer-item" type="button" onclick="openMemorySettings()">◉ Smart Memory</button>
   <button class="drawer-item" type="button" onclick="openStorageSettings()">▣ Storage</button>
   <button class="drawer-item" type="button" onclick="openSettings()">⚙ Settings</button>
   <div class="drawer-section">Recent chats</div>
@@ -355,6 +355,17 @@ body{background:var(--bg)}
     <button class="ghost" type="button" onclick="clearAllChats()">Delete all saved chats</button>
   </div>
 </div>
+<div class="screen" id="memory-screen" role="dialog" aria-modal="true" aria-labelledby="memory-title">
+  <div class="dialog">
+    <button class="close" type="button" onclick="closeMemorySettings()" aria-label="Close">×</button>
+    <h2 id="memory-title">Smart Memory</h2>
+    <p>Save useful preferences and project details. You control what BrainSpark remembers.</p>
+    <textarea class="input" id="memory-notes" rows="7" maxlength="3000" placeholder="Example: I prefer simple Hindi explanations. My current project is BrainSpark."></textarea>
+    <p class="muted" id="memory-status">Stored on this device. Sign in to sync across devices.</p>
+    <button class="primary" type="button" onclick="saveMemoryNotes()">Save memory</button>
+    <button class="ghost" type="button" onclick="clearMemoryNotes()">Clear saved memory</button>
+  </div>
+</div>
 <div class="screen" id="storage-screen" role="dialog" aria-modal="true" aria-labelledby="storage-title">
   <div class="dialog">
     <button class="close" type="button" onclick="closeStorageSettings()" aria-label="Close">×</button>
@@ -465,6 +476,7 @@ let pts = parseInt(localStorage.getItem('np'), 10);
 let busy = false;
 let memOn = localStorage.getItem('nmemon') !== 'false';
 let chatHistory = safeParse(localStorage.getItem('nmem'), []);
+let memoryNotes = localStorage.getItem('bs_memory_notes') || '';
 let conversations = safeParse(localStorage.getItem('nchats'), []);
 let activeChatId = localStorage.getItem('nactivechat') || '';
 let activeMessages = [];
@@ -873,7 +885,25 @@ function renderHistoryList(){
 function closeHistory(){$('history-screen').classList.remove('show');}
 function openSettings(){$('setting-memory').checked=memOn;$('setting-save').checked=saveChats;$('settings-screen').classList.add('show');closeDrawer();}
 function closeSettings(){$('settings-screen').classList.remove('show');}
-function openMemorySettings(){openAcct();closeDrawer();}
+function openMemorySettings(){
+ $('memory-notes').value=memoryNotes;
+ $('memory-status').textContent=currentUser?'Synced to your signed-in account when saved.':'Stored on this device. Sign in to sync across devices.';
+ $('memory-screen').classList.add('show');
+ closeDrawer();
+}
+function closeMemorySettings(){$('memory-screen').classList.remove('show');}
+function saveMemoryNotes(){
+ memoryNotes=$('memory-notes').value.trim().slice(0,3000);
+ localStorage.setItem('bs_memory_notes',memoryNotes);
+ saveHistory();
+ $('memory-status').textContent='Memory saved on this device'+(currentUser?' and synced to your account.':'.');
+ setHint('Smart Memory saved.');
+}
+function clearMemoryNotes(){
+ if(!confirm('Clear your saved Smart Memory notes?'))return;
+ memoryNotes=''; $('memory-notes').value=''; localStorage.removeItem('bs_memory_notes');
+ saveHistory(); $('memory-status').textContent='Saved memory cleared.'; setHint('Smart Memory cleared.');
+}
 function openStorageSettings(){
  $('storage-info').textContent='Saved chats: '+conversations.length+'. Chat history is stored in this browser on this device. Sign in to sync memory.';
  $('storage-screen').classList.add('show');closeDrawer();
@@ -906,6 +936,7 @@ function saveHistory() {
 
     fb.setDoc(memoryRef, {
       history: chatHistory,
+      memoryNotes,
       updatedAtMs: Date.now()
     }).catch(error => {
       console.error('Cloud memory save error:', error);
@@ -964,7 +995,7 @@ async function send() {
     const res = await fetch(CHAT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel, proToken })
+      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel, proToken, memoryNotes: memOn ? memoryNotes : '' })
     });
     const data = await res.json().catch(() => ({}));
     hideTyping();
@@ -1036,11 +1067,10 @@ function loadFirebase() {
 
       if (memorySnap.exists()) {
         const saved = memorySnap.data();
-        chatHistory = Array.isArray(saved.history)
-          ? saved.history.slice(-MEM_MAX)
-          : [];
-
+        chatHistory = Array.isArray(saved.history) ? saved.history.slice(-MEM_MAX) : [];
+        memoryNotes = typeof saved.memoryNotes === 'string' ? saved.memoryNotes.slice(0, 3000) : memoryNotes;
         localStorage.setItem('nmem', JSON.stringify(chatHistory));
+        localStorage.setItem('bs_memory_notes', memoryNotes);
       }
     } catch (error) {
       console.error('Cloud memory load error:', error);
@@ -1164,7 +1194,7 @@ function renderAccount() {
 $('mo').addEventListener('click', e => {
   if (e.target === $('mo')) closePremium();
 });
-['auth', 'acct', 'settings-screen', 'storage-screen', 'history-screen'].forEach(id => {
+['auth', 'acct', 'settings-screen', 'storage-screen', 'history-screen', 'memory-screen'].forEach(id => {
   $(id).addEventListener('click', e => { if(e.target === $(id)) $(id).classList.remove('show'); });
 });
 ['auth', 'acct'].forEach(id => {
