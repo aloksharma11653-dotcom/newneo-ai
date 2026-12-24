@@ -20,7 +20,7 @@ ANSWER STYLE:
 
 const BLOCKED_INPUT = 'That wording is not allowed. Please rephrase your message.';
 const SAFE_REPLY = "I can't help with that request, but I can help with something else.";
-const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+const FREE_MODEL = 'openai/gpt-oss-20b';
 const MAX_TURNS = 30;
 const MAX_TEXT = 2000;
 const ALLOWED_MIME = /^(image\/(jpeg|png|webp|heic)|video\/(mp4|quicktime|webm|3gpp)|audio\/(mpeg|wav|mp4|ogg)|application\/pdf|text\/plain)$/;
@@ -160,6 +160,11 @@ export default async function handler(req, res) {
   const checked = sanitize(body?.contents);
   if (checked.error) return res.status(400).json({ error: checked.error });
 
+  const requestedModel = typeof body?.model === 'string' ? body.model : FREE_MODEL;
+  if (requestedModel !== FREE_MODEL) {
+    return res.status(403).json({ error: 'This model is part of BrainSpark Pro. Pro access is not active until secure subscription verification is available.' });
+  }
+
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'The Groq API key is not configured on the server.' });
 
@@ -191,7 +196,7 @@ export default async function handler(req, res) {
           Authorization: `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: MODEL,
+          model: FREE_MODEL,
           messages,
           temperature: 0.7,
           top_p: 0.95,
