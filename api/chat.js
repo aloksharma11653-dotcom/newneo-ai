@@ -302,24 +302,30 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
     let reply = '';
     let groqFailed = !apiKey;
     if (apiKey) {
-      let upstream;
-      let data;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-          body: JSON.stringify({ model: upstreamModel, messages, temperature: 0.7, top_p: 0.95, max_tokens: 2048 })
-        });
-        data = await upstream.json().catch(() => ({}));
-        if (![429, 500, 502, 503, 504].includes(upstream.status) || attempt === 1) break;
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
-      if (upstream?.ok && !data?.error) {
-        const groqReply = data.choices?.[0]?.message?.content;
-        reply = Array.isArray(groqReply) ? groqReply.map(part => typeof part === 'string' ? part : (part.text || '')).join('') : String(groqReply || '');
-      } else {
+      try {
+        let upstream;
+        let data;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+            body: JSON.stringify({ model: upstreamModel, messages, temperature: 0.7, top_p: 0.95, max_tokens: 2048 })
+          });
+          data = await upstream.json().catch(() => ({}));
+          if (![429, 500, 502, 503, 504].includes(upstream.status) || attempt === 1) break;
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+        if (upstream?.ok && !data?.error) {
+          const groqReply = data.choices?.[0]?.message?.content;
+          reply = Array.isArray(groqReply) ? groqReply.map(part => typeof part === 'string' ? part : (part.text || '')).join('') : String(groqReply || '');
+          if (!reply.trim()) groqFailed = true;
+        } else {
+          groqFailed = true;
+          console.error('Groq failed; trying Gemini backup:', data?.error?.message || upstream?.statusText);
+        }
+      } catch (err) {
         groqFailed = true;
-        console.error('Groq failed; trying Gemini backup:', data?.error?.message || upstream?.statusText);
+        console.error('Groq request failed; trying Gemini backup:', err?.message || err);
       }
     }
     if ((!reply.trim() || groqFailed) && geminiApiKey) {
