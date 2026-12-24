@@ -183,7 +183,7 @@ export default async function handler(req, res) {
   if (requestedModel !== FREE_MODEL && (!proModel || !validProToken(body?.proToken))) {
     return res.status(403).json({ error: 'A valid BrainSpark Pro trial is required for this model.' });
   }
-  const upstreamModel = requestedModel === 'qwen/qwen3.8-27b' ? 'qwen/qwen3-32b' : requestedModel;
+  const upstreamModel = requestedModel;
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'The Groq API key is not configured on the server.' });
