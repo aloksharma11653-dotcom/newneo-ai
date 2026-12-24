@@ -1,4 +1,4 @@
-const crypto = require('crypto');
+import crypto from 'node:crypto';
 
 function sameOrigin(req) {
   const origin = req.headers.origin;
@@ -7,7 +7,7 @@ function sameOrigin(req) {
   catch { return false; }
 }
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Only POST allowed.' });
   if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden.' });
 
