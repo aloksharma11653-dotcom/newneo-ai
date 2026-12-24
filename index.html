@@ -41,6 +41,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .points { min-width: 92px; }
 .points-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--text-2); }
 .points-row strong { color: var(--text); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.points-usage{font-size:10px;color:var(--text-2);line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
 .meter { height: 4px; border-radius: 4px; background: var(--line); margin-top: 6px; overflow: hidden; }
 .meter span { display: block; height: 100%; width: 100%; background: var(--accent); border-radius: 4px; transition: width 0.4s ease; }
 .points.low .meter span { background: var(--danger); }
@@ -249,7 +250,8 @@ body{background:var(--bg)}
     </div>
     <div class="top-right">
       <div class="points" id="pc">
-        <div class="points-row"><span>Points</span><strong id="pd">1000</strong></div>
+        <div class="points-row"><span>Points left</span><strong id="pd">1000</strong></div>
+        <div class="points-usage" id="usage-label">0% used today</div>
         <div class="meter" aria-hidden="true"><span id="pbar"></span></div>
       </div>
       <span class="badge" id="pb2" hidden>Premium</span>
@@ -526,20 +528,41 @@ function dailyCheck() {
 
 function renderPoints() {
   const pc = $('pc');
+  const usageLabel = $('usage-label');
   if (prem) {
     $('pd').textContent = 'Unlimited';
     $('pbar').style.width = '100%';
     pc.classList.remove('low');
+    if (usageLabel) usageLabel.hidden = true;
     $('pb2').hidden = false;
     $('ub').hidden = true;
   } else {
+    const used = Math.max(0, Math.min(DAILY_POINTS, DAILY_POINTS - pts));
+    const percent = Math.round((used / DAILY_POINTS) * 100);
     $('pd').textContent = pts;
     $('pbar').style.width = Math.max(0, Math.min(100, (pts / DAILY_POINTS) * 100)) + '%';
-    pc.classList.toggle('low', pts <= 30);
+    pc.classList.toggle('low', pts <= 100);
+    if (usageLabel) {
+      usageLabel.hidden = false;
+      usageLabel.textContent = percent + '% used today';
+    }
     $('pb2').hidden = true;
     $('ub').hidden = false;
   }
   localStorage.setItem('np', String(pts));
+}
+function checkUsageAlerts() {
+  if (prem) return;
+  const used = Math.max(0, DAILY_POINTS - pts);
+  const percent = Math.floor((used / DAILY_POINTS) * 100);
+  const day = todayStr();
+  if (percent >= 99 && localStorage.getItem('bs_alert_99') !== day) {
+    localStorage.setItem('bs_alert_99', day);
+    setHint('⚠️ 99% of your free daily points used. Only ' + pts + ' points left today. Upgrade for Pro access.', true);
+  } else if (percent >= 90 && localStorage.getItem('bs_alert_90') !== day) {
+    localStorage.setItem('bs_alert_90', day);
+    setHint('⚠️ You have used 90% of your free daily points. ' + pts + ' points left today.', true);
+  }
 }
 
 function setHint(text, isError = false) {
@@ -1047,6 +1070,7 @@ async function send() {
       if (!prem) {
         pts = Math.max(0, pts - COST_PER_MSG);
         renderPoints();
+        checkUsageAlerts();
         if (pts < COST_PER_MSG) setTimeout(openPremium, 600);
       }
     }
