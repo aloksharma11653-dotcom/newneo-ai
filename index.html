@@ -1081,8 +1081,8 @@ async function send() {
   try {
     const res = await fetch(CHAT_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      headers: { 'Content-Type': 'application/json', ...(currentUser ? { 'Authorization': 'Bearer ' + await currentUser.getIdToken() } : {}) },\n      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel, memoryNotes: memOn ? memoryNotes : '', replyLanguage, replyDetail })
+      headers: { 'Content-Type': 'application/json', ...(currentUser ? { 'Authorization': 'Bearer ' + await currentUser.getIdToken() } : {}) },
+      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel, memoryNotes: memOn ? memoryNotes : '', replyLanguage, replyDetail })
     });
     const data = await res.json().catch(() => ({}));
     hideTyping();
