@@ -48,6 +48,10 @@ button, input, textarea { font: inherit; color: inherit; }
 .text-btn { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .text-btn:hover { border-color: var(--text-2); }
 .acct-btn { height: 34px; min-width: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); font-size: 13px; font-weight: 600; cursor: pointer; display: grid; place-items: center; }
+.modelbar { display:flex; align-items:center; gap:9px; padding:9px 18px; border-bottom:1px solid var(--line); background:var(--bg); flex-wrap:wrap; }
+.modelbar label { color:var(--text-2); font-size:12px; }
+.modelbar select { max-width:100%; min-width:0; flex:1; background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13px; }
+.modelbar span { color:var(--text-2); font-size:11px; }
 .chat { flex: 1; overflow-y: auto; padding: 24px 18px; display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
 .welcome { margin: auto 0; padding: 8px 2px; }
 .welcome h2 { margin: 0 0 8px; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
@@ -250,6 +254,16 @@ body{background:var(--bg)}
     </div>
   </header>
 
+  <div class="modelbar">
+    <label for="modelSelect">AI model</label>
+    <select id="modelSelect" onchange="changeModel(this)">
+      <option value="openai/gpt-oss-20b">BrainSpark Fast · GPT-OSS 20B · Free</option>
+      <option value="openai/gpt-oss-120b">BrainSpark Ultra · GPT-OSS 120B · Pro 🔒</option>
+      <option value="qwen/qwen3.8-27b">BrainSpark Reasoning · Qwen 3.8 27B · Pro 🔒</option>
+    </select>
+    <span id="modelNote">Fast everyday model</span>
+  </div>
+
   <main class="chat" id="chat" role="log" aria-live="polite">
     <section class="welcome" id="ws">
       <h2>Aaj main aapki kya madad kar sakta hoon?</h2>
@@ -361,21 +375,20 @@ body{background:var(--bg)}
 <div class="screen" id="mo" role="dialog" aria-modal="true" aria-labelledby="premium-title">
   <div class="dialog">
     <button class="close" type="button" onclick="closePremium()" aria-label="Close">×</button>
-    <h2 id="premium-title">BrainSpark Premium</h2>
-    <p>Out of daily points? Upgrade for unlimited chat.</p>
-    <div class="price"><strong>₹99</strong></div>
+    <h2 id="premium-title">BrainSpark Pro</h2>
+    <p>Designed for deeper work, longer sessions and specialist AI models.</p>
+    <div class="price"><strong>₹99</strong><span>/ month · proposed plan</span></div>
     <ul class="perks">
-      <li>Unlimited messages</li>
-      <li>Faster responses</li>
-      <li>Smarter answers</li>
+      <li>BrainSpark Ultra · GPT-OSS 120B access</li>
+      <li>BrainSpark Reasoning · Qwen 3.8 27B (preview)</li>
+      <li>Higher daily usage allowance</li>
+      <li>Longer conversation context</li>
+      <li>Priority access when capacity is available</li>
+      <li>Advanced coding, study and writing workflows</li>
+      <li>Expanded memory and chat organisation</li>
     </ul>
-    <button class="primary" type="button" onclick="pay()">Pay ₹99 with UPI</button>
-    <button class="ghost" id="cbtn" type="button" onclick="toggleCode()" aria-expanded="false" aria-controls="crow">I have a payment code</button>
-    <div class="code-row" id="crow" hidden>
-      <input class="input" id="ci" type="text" placeholder="Enter code" autocomplete="off" aria-label="Payment code"/>
-      <button class="primary" type="button" onclick="verify()">Activate premium</button>
-      <p class="error" id="cerr" hidden>Payment verification is not available yet.</p>
-    </div>
+    <p class="error" id="proNotice">Secure subscription checkout and payment verification are not connected yet. Pro is not available to purchase or activate in this build. No payment will be taken.</p>
+    <button class="primary" type="button" disabled>Pro checkout coming soon</button>
   </div>
 </div>
 
@@ -387,7 +400,6 @@ const MAX_FILE_BYTES = 2.5 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 2.5 * 1024 * 1024;
 const MEM_TURNS = 26;
 const MEM_MAX = 400;
-const UPI = 'upi://pay?pa=9368660880@ptsbi&pn=BrainSpark&am=99&cu=INR';
 const CHAT_URL = '/api/chat';
 
 const FIREBASE_CONFIG = {
@@ -423,7 +435,8 @@ const AUTH_MSG = {
   'auth/account-exists-with-different-credential': 'This email is linked to another sign-in method.'
 };
 
-let prem = localStorage.getItem('npm') === 'true';
+let prem = false; // Pro access requires verified server-side subscription; local storage cannot unlock it.
+let selectedModel = 'openai/gpt-oss-20b';
 let pts = parseInt(localStorage.getItem('np'), 10);
 let busy = false;
 let memOn = localStorage.getItem('nmemon') !== 'false';
@@ -498,6 +511,18 @@ function hk(e) {
   }
 }
 
+function changeModel(select) {
+  const chosen = select.value;
+  if (chosen !== 'openai/gpt-oss-20b') {
+    select.value = selectedModel;
+    openPremium();
+    return;
+  }
+  selectedModel = chosen;
+  $('modelNote').textContent = 'Fast everyday model · GPT-OSS 20B';
+  localStorage.setItem('nmodel', selectedModel);
+}
+
 function openPremium() { $('mo').classList.add('show'); }
 function closePremium() { $('mo').classList.remove('show'); }
 
@@ -506,14 +531,6 @@ function toggleCode() {
   row.hidden = !row.hidden;
   $('cbtn').setAttribute('aria-expanded', String(!row.hidden));
   if (!row.hidden) $('ci').focus();
-}
-
-function pay() { window.location.href = UPI; }
-
-function verify() {
-  $('ci').value = '';
-  $('cerr').textContent = 'Payment code verification is not connected. Premium has not been activated.';
-  $('cerr').hidden = false;
 }
 
 function toggleMenu(e) {
@@ -901,7 +918,7 @@ async function send() {
     const res = await fetch(CHAT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents, userName: currentUser?.displayName || '' })
+      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel })
     });
     const data = await res.json().catch(() => ({}));
     hideTyping();
