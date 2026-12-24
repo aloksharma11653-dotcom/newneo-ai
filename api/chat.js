@@ -1,4 +1,4 @@
-import { verifyFirebaseUser, getActivePro } from './_firebaseAdmin.js';
+import { verifyFirebaseUser, getActivePro } from '../lib/firebaseAdmin.js';
 const SYSTEM_PROMPT = `You are BrainSpark, a helpful, accurate and thoughtful AI assistant.
 
 LANGUAGE:
