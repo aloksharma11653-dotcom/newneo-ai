@@ -477,11 +477,10 @@ const AUTH_MSG = {
 let prem = false;
 let proToken = localStorage.getItem('bs_pro_token') || '';
 function restorePromoAccess(){
-  try {
-    const payload = JSON.parse(atob(proToken.split('.')[0].replace(/-/g,'+').replace(/_/g,'/')));
-    if (payload.exp * 1000 > Date.now()) { prem = true; }
-    else { proToken=''; localStorage.removeItem('bs_pro_token'); }
-  } catch { proToken=''; localStorage.removeItem('bs_pro_token'); }
+  // Clear all locally cached promotional Pro access; the server has revoked every promo token.
+  prem = false;
+  proToken = '';
+  localStorage.removeItem('bs_pro_token');
 }
 let selectedModel = 'openai/gpt-oss-20b';
 let pts = parseInt(localStorage.getItem('np'), 10);
