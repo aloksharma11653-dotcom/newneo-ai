@@ -18,16 +18,9 @@ ANSWER STYLE:
 10. Keep all content safe and age-appropriate. Do not help with dangerous or harmful activities.
 11. When images, PDFs, audio or video are supplied, answer based on the provided content and do not guess about unseen details.`;
 
-const SAFETY = [
-  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_LOW_AND_ABOVE' },
-  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-  { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
-];
-
 const BLOCKED_INPUT = 'That wording is not allowed. Please rephrase your message.';
 const SAFE_REPLY = "I can't help with that request, but I can help with something else.";
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const MAX_TURNS = 30;
 const MAX_TEXT = 2000;
 const ALLOWED_MIME = /^(image\/(jpeg|png|webp|heic)|video\/(mp4|quicktime|webm|3gpp)|audio\/(mpeg|wav|mp4|ogg)|application\/pdf|text\/plain)$/;
@@ -167,72 +160,65 @@ export default async function handler(req, res) {
   const checked = sanitize(body?.contents);
   if (checked.error) return res.status(400).json({ error: checked.error });
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return res.status(500).json({ error: 'The API key is not configured on the server.' });
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) return res.status(500).json({ error: 'The Groq API key is not configured on the server.' });
+
+  const hasMedia = checked.contents.some(turn => turn.parts.some(part => part.inlineData));
+  if (hasMedia) {
+    return res.status(400).json({ error: 'This AI model currently supports text chat only. Image, video, audio and PDF uploads are temporarily unavailable.' });
+  }
 
   const userName = typeof body?.userName === 'string'
     ? body.userName.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 40).trim()
     : '';
 
   try {
-    const requestBody = JSON.stringify({
-      contents: checked.contents,
-      systemInstruction: { parts: [{ text: buildSystem(userName) }] },
-      tools: [{ google_search: {} }],
-      generationConfig: { temperature: 0.7, topP: 0.95, maxOutputTokens: 2048 },
-      safetySettings: SAFETY
-    });
+    const messages = [
+      { role: 'system', content: buildSystem(userName) },
+      ...checked.contents.map(turn => ({
+        role: turn.role === 'model' ? 'assistant' : 'user',
+        content: turn.parts.map(part => part.text || '').join('\n')
+      }))
+    ];
+
     let upstream;
     let data;
     for (let attempt = 0; attempt < 3; attempt++) {
-      upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: requestBody
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          messages,
+          temperature: 0.7,
+          top_p: 0.95,
+          max_tokens: 2048
+        })
       });
       data = await upstream.json().catch(() => ({}));
-      // If Search grounding is not enabled for this model/project, retry once without it.
-      if (!upstream.ok && attempt === 0 && data.error && /google_search|grounding|tool/i.test(data.error.message || '')) {
-        const fallbackBody = JSON.parse(requestBody);
-        delete fallbackBody.tools;
-        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify(fallbackBody)
-        });
-        data = await upstream.json().catch(() => ({}));
-      }
       if (![429, 500, 502, 503, 504].includes(upstream.status) || attempt === 2) break;
       await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)));
     }
 
-    if (data.promptFeedback?.blockReason) {
-      return res.status(200).json({ reply: SAFE_REPLY });
-    }
     if (!upstream.ok || data.error) {
-      console.error('Gemini error:', data.error?.message);
+      console.error('Groq error:', data.error?.message || upstream.statusText);
       return res.status(502).json({ error: 'The AI is temporarily unavailable. Please try again shortly.' });
     }
 
-    let reply = (data.candidates?.[0]?.content?.parts || [])
-      .map(p => p.text || '')
-      .join('')
-      .trim();
+    let reply = data.choices?.[0]?.message?.content;
+    if (Array.isArray(reply)) {
+      reply = reply.map(part => typeof part === 'string' ? part : (part.text || '')).join('');
+    }
+    reply = String(reply || '').trim();
 
     if (!reply) {
       return res.status(200).json({ reply: 'I could not generate a response this time. Please try asking in a different way.' });
     }
     if (containsAbuse(reply)) reply = SAFE_REPLY;
-    const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-    const sources = chunks
-      .map(item => item.web)
-      .filter(item => item && typeof item.uri === 'string' && /^https?:\/\//i.test(item.uri))
-      .slice(0, 5);
-    if (sources.length) {
-      const sourceText = sources.map((item, index) => `[${index + 1}] ${item.title || 'Source'}: ${item.uri}`).join('\n');
-      reply += `\n\nSources:\n${sourceText}`;
-    }
-    return res.status(200).json({ reply, sources });
+    return res.status(200).json({ reply, sources: [] });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: 'A server error occurred. Please try again.' });
