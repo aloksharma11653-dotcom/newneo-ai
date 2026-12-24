@@ -239,7 +239,7 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
   const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const cloudflareReady = Boolean(cloudflareApiToken && cloudflareAccountId);
   if (!apiKey && !geminiApiKey && !cloudflareReady) return res.status(503).json({ error: 'AI providers are not configured on the server.' });
-  if (!apiKey && mediaParts.some(part => /^(audio|video)\\//.test(part.inlineData.mimeType))) {
+  if (!apiKey && !cloudflareReady && mediaParts.some(part => /^(audio|video)\//.test(part.inlineData.mimeType))) {
     return res.status(503).json({ error: 'Audio/video transcription is temporarily unavailable. Text and image chat may still work.' });
   }
   if (imageParts.length > 5) {
@@ -318,7 +318,7 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
           if (!transcriptText) {
             return res.status(503).json({ error: 'Audio/video transcription is temporarily unavailable. Please try again later.' });
           }
-          content.push({ type: 'text', text: '[Transcript from uploaded ' + (mimeType.startsWith('video/') ? 'video' : 'audio') + ']:\\n' + transcriptText });
+          content.push({ type: 'text', text: '[Transcript from uploaded ' + (mimeType.startsWith('video/') ? 'video' : 'audio') + ']:\n' + transcriptText });
         }
       }
       if (content.length) messages.push({ role, content: content.length === 1 && content[0].type === 'text' ? content[0].text : content });
