@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+import { verifyFirebaseUser, getActivePro } from './_firebaseAdmin.js';
 const SYSTEM_PROMPT = `You are BrainSpark, a helpful, accurate and thoughtful AI assistant.
 
 LANGUAGE:
@@ -31,23 +31,7 @@ const RATE_MAX = 20;
 const hits = new Map();
 
 
-function validProToken(token) {
-  // Promotional trial access has been revoked. No BRAINSPARK99 token is accepted.
-  return false;
-  const secret = process.env.PROMO_TOKEN_SECRET;
-  if (!secret || typeof token !== 'string') return false;
-  const parts = token.split('.');
-  if (parts.length !== 2) return false;
-  const [payload, signature] = parts;
-  const expected = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
-  const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-  try {
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data?.type === 'promo' && Number.isFinite(data.exp) && data.exp * 1000 > Date.now();
-  } catch { return false; }
-}
+
 
 /* Abuse filter */
 
@@ -225,8 +209,17 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
 
   const requestedModel = typeof body?.model === 'string' ? body.model : FREE_MODEL;
   const proModel = requestedModel === 'openai/gpt-oss-120b' || requestedModel === 'qwen/qwen3.8-27b';
-  if (requestedModel !== FREE_MODEL && (!proModel || !validProToken(body?.proToken))) {
-    return res.status(403).json({ error: 'A valid BrainSpark Pro trial is required for this model.' });
+  if (requestedModel !== FREE_MODEL) {
+    if (!proModel) return res.status(403).json({ error: 'This model is not available.' });
+    const user = await verifyFirebaseUser(req);
+    if (!user) return res.status(401).json({ error: 'Sign in to use BrainSpark Pro.' });
+    try {
+      const entitlement = await getActivePro(user.uid);
+      if (!entitlement?.active) return res.status(403).json({ error: 'An active BrainSpark Pro subscription is required for this model.' });
+    } catch (error) {
+      console.error('Pro entitlement check failed:', error?.message || error);
+      return res.status(503).json({ error: 'Subscription verification is temporarily unavailable.' });
+    }
   }
   const mediaParts = checked.contents.flatMap(turn => turn.parts.filter(part => part.inlineData));
   const imageParts = mediaParts.filter(part => part.inlineData.mimeType.startsWith('image/'));
