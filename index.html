@@ -250,8 +250,8 @@ body{background:var(--bg)}
     </div>
     <div class="top-right">
       <div class="points" id="pc">
-        <div class="points-row"><span>Points left</span><strong id="pd">1000</strong></div>
-        <div class="points-usage" id="usage-label">0% used today</div>
+        <div class="points-row"><span>Points left</span><strong><span id="pd">1000</span> / 1000</strong></div>
+        <div class="points-usage" id="usage-label">0 used · 0% used today</div>
         <div class="meter" aria-hidden="true"><span id="pbar"></span></div>
       </div>
       <span class="badge" id="pb2" hidden>Premium</span>
@@ -543,7 +543,7 @@ function renderPoints() {
     pc.classList.toggle('low', pts <= 100);
     if (usageLabel) {
       usageLabel.hidden = false;
-      usageLabel.textContent = percent + '% used today';
+      usageLabel.textContent = used + ' used · ' + percent + '% used today';
     }
     $('pb2').hidden = true;
     $('ub').hidden = false;
