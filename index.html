@@ -377,7 +377,15 @@ body{background:var(--bg)}
     <button class="close" type="button" onclick="closePremium()" aria-label="Close">×</button>
     <h2 id="premium-title">BrainSpark Pro</h2>
     <p>Designed for deeper work, longer sessions and specialist AI models.</p>
-    <div class="price"><strong>₹99</strong><span>/ month · proposed plan</span></div>
+    <div class="price" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:14px">
+        <span class="muted">Monthly</span><br><strong>₹49</strong><span class="muted"> / month</span>
+      </div>
+      <div style="background:var(--surface-2);border:1px solid var(--accent);border-radius:14px;padding:14px">
+        <span class="muted">Yearly · Best value</span><br><strong>₹499</strong><span class="muted"> / year</span>
+      </div>
+    </div>
+    <p class="muted">Launch pricing proposal. Secure subscription checkout is not available yet.</p>
     <ul class="perks">
       <li>BrainSpark Ultra · GPT-OSS 120B for advanced tasks</li>
       <li>BrainSpark Reasoning · Qwen 3.8 27B for logic and analysis</li>
