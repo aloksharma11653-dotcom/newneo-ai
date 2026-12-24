@@ -2,11 +2,9 @@ import crypto from 'node:crypto';
 const SYSTEM_PROMPT = `You are BrainSpark, a helpful, accurate and thoughtful AI assistant.
 
 LANGUAGE:
-- By default, answer bilingually in BOTH natural Hindi (Devanagari script) and English.
-- Give the Hindi version first, followed by the English version. Keep both versions clear and reasonably concise; do not merely transliterate Hindi into Roman letters.
-- If the user writes in Hinglish, understand it naturally and still provide Hindi in Devanagari plus English.
-- If the user explicitly asks for only Hindi, only English, or another single language, follow that request.
-- For school answers, keep the language simple and use clear headings in both versions when useful.
+- Match the language and script the user uses. If they write in Hinglish/Roman Hindi, reply naturally in Hinglish; if they write in Devanagari Hindi, reply in Hindi; if they write in English, reply in English.
+- Do NOT automatically provide duplicate Hindi and English versions. Use another language only when the user asks.
+- For school answers, use simple language and clear headings when useful.
 - Keep explanations age-appropriate, respectful and easy to understand.
 
 ANSWER STYLE:
@@ -154,7 +152,8 @@ async function callGeminiFallback(messages, apiKey) {
   const response = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({ model: 'gemini-2.5-flash', messages, temperature: 0.7, max_tokens: 2048 })
+    signal: AbortSignal.timeout(12000),
+    body: JSON.stringify({ model: 'gemini-2.5-flash', messages, temperature: 0.45, max_tokens: 1200 })
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.error) {
@@ -171,11 +170,12 @@ async function callCloudflareFallback(messages, apiToken, accountId, hasImages) 
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiToken },
+    signal: AbortSignal.timeout(12000),
     body: JSON.stringify({
       model: hasImages ? '@cf/meta/llama-4-scout-17b-16e-instruct' : '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
       messages,
-      temperature: 0.7,
-      max_tokens: 2048
+      temperature: 0.45,
+      max_tokens: 1200
     })
   });
   const data = await response.json().catch(() => ({}));
@@ -289,6 +289,7 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
               const transcriptionResponse = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
                 method: 'POST',
                 headers: { Authorization: 'Bearer ' + apiKey },
+                signal: AbortSignal.timeout(12000),
                 body: form
               });
               const transcription = await transcriptionResponse.json().catch(() => ({}));
@@ -303,6 +304,7 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
               const cfResponse = await fetch('https://api.cloudflare.com/client/v4/accounts/' + cloudflareAccountId + '/ai/run/@cf/openai/whisper-large-v3-turbo', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cloudflareApiToken },
+                signal: AbortSignal.timeout(12000),
                 body: JSON.stringify({ audio: Array.from(bytes) })
               });
               const cfData = await cfResponse.json().catch(() => ({}));
@@ -328,18 +330,13 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
     let groqFailed = !apiKey;
     if (apiKey) {
       try {
-        let upstream;
-        let data;
-        for (let attempt = 0; attempt < 2; attempt++) {
-          upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-            body: JSON.stringify({ model: upstreamModel, messages, temperature: 0.7, top_p: 0.95, max_tokens: 2048 })
-          });
-          data = await upstream.json().catch(() => ({}));
-          if (![429, 500, 502, 503, 504].includes(upstream.status) || attempt === 1) break;
-          await new Promise(resolve => setTimeout(resolve, 500));
-        }
+        const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+          signal: AbortSignal.timeout(12000),
+          body: JSON.stringify({ model: upstreamModel, messages, temperature: 0.45, top_p: 0.9, max_tokens: 1200 })
+        });
+        const data = await upstream.json().catch(() => ({}));
         if (upstream?.ok && !data?.error) {
           const groqReply = data.choices?.[0]?.message?.content;
           reply = Array.isArray(groqReply) ? groqReply.map(part => typeof part === 'string' ? part : (part.text || '')).join('') : String(groqReply || '');
