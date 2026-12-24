@@ -28,6 +28,24 @@ const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX = 20;
 const hits = new Map();
 
+
+function validProToken(token) {
+  const secret = process.env.PROMO_TOKEN_SECRET;
+  if (!secret || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, signature] = parts;
+  const expected = require('crypto').createHmac('sha256', secret).update(payload).digest('base64url');
+  const crypto = require('crypto');
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return data?.type === 'promo' && Number.isFinite(data.exp) && data.exp * 1000 > Date.now();
+  } catch { return false; }
+}
+
 /* Abuse filter */
 
 // Leetspeak ko normal letters mein badalta hai (f4ck -> fack, sh1t -> shit)
@@ -161,9 +179,11 @@ export default async function handler(req, res) {
   if (checked.error) return res.status(400).json({ error: checked.error });
 
   const requestedModel = typeof body?.model === 'string' ? body.model : FREE_MODEL;
-  if (requestedModel !== FREE_MODEL) {
-    return res.status(403).json({ error: 'This model is part of BrainSpark Pro. Pro access is not active until secure subscription verification is available.' });
+  const proModel = requestedModel === 'openai/gpt-oss-120b' || requestedModel === 'qwen/qwen3.8-27b';
+  if (requestedModel !== FREE_MODEL && (!proModel || !validProToken(body?.proToken))) {
+    return res.status(403).json({ error: 'A valid BrainSpark Pro trial is required for this model.' });
   }
+  const upstreamModel = requestedModel === 'qwen/qwen3.8-27b' ? 'qwen/qwen3-32b' : requestedModel;
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'The Groq API key is not configured on the server.' });
@@ -196,7 +216,7 @@ export default async function handler(req, res) {
           Authorization: `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: FREE_MODEL,
+          model: upstreamModel,
           messages,
           temperature: 0.7,
           top_p: 0.95,
