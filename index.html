@@ -360,7 +360,7 @@ body{background:var(--bg)}
     <h2 id="settings-title">Settings</h2>
     <p>BrainSpark ko apne hisaab se set karo.</p>
     <div class="settings-row"><div><label for="setting-memory">Chat memory</label><small>Save useful context for future replies</small></div><label class="switch"><input id="setting-memory" type="checkbox" onchange="setMemory(this.checked);$('mem-toggle').checked=this.checked"><span class="slider"></span></label></div>
-    <div class="settings-row"><div><label for="reply-language">Reply language</label><small>Choose how BrainSpark responds</small></div><select id="reply-language" onchange="savePreferences()" class="input" style="width:150px;margin:0;padding:8px"><option value="both">Hindi + English</option><option value="hi">Hindi only</option><option value="en">English only</option></select></div>
+    <div class="settings-row"><div><label for="reply-language">Reply language</label><small>Choose how BrainSpark responds</small></div><select id="reply-language" onchange="savePreferences()" class="input" style="width:150px;margin:0;padding:8px"><option value="auto">Automatic — match my first message</option><option value="both">Hindi + English</option><option value="hi">Hindi only</option><option value="en">English only</option></select></div>
     <div class="settings-row"><div><label for="reply-detail">Answer length</label><small>Choose the level of detail</small></div><select id="reply-detail" onchange="savePreferences()" class="input" style="width:150px;margin:0;padding:8px"><option value="balanced">Balanced</option><option value="short">Short</option><option value="detailed">Detailed</option></select></div>
     <div class="settings-row"><div><label for="voice-language">Voice input</label><small>Language for microphone recognition</small></div><select id="voice-language" onchange="savePreferences()" class="input" style="width:150px;margin:0;padding:8px"><option value="hi-IN">Hindi</option><option value="en-US">English</option></select></div>
     <div class="settings-row"><div><label for="setting-save">Save chat history</label><small>Chats are stored on this device</small></div><label class="switch"><input id="setting-save" type="checkbox" checked onchange="setSaveChats(this.checked)"><span class="slider"></span></label></div>
@@ -495,7 +495,7 @@ let conversations = safeParse(localStorage.getItem('nchats'), []);
 let activeChatId = localStorage.getItem('nactivechat') || '';
 let activeMessages = [];
 let saveChats = localStorage.getItem('nsavechats') !== 'false';
-let replyLanguage = localStorage.getItem('bs_reply_language') || 'both';
+let replyLanguage = localStorage.getItem('bs_reply_language') || 'auto';
 let replyDetail = localStorage.getItem('bs_reply_detail') || 'balanced';
 let voiceLanguage = localStorage.getItem('bs_voice_language') || 'hi-IN';
 let pending = [];
