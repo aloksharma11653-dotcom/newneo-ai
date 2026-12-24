@@ -652,6 +652,23 @@ async function fileToPayload(file) {
   const mime = mimeOf(file);
   if (!mime) throw new Error(file.name + ' has an unsupported file type.');
 
+  if (mime === 'application/pdf') {
+    if (file.size > MAX_FILE_BYTES) throw new Error(file.name + ' is too large. Maximum file size is 2.5 MB.');
+    const pdfjs = await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pages = [];
+    const limit = Math.min(pdf.numPages, 30);
+    for (let pageNo = 1; pageNo <= limit; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      pages.push('Page ' + pageNo + ': ' + content.items.map(item => item.str || '').join(' '));
+    }
+    const extracted = pages.join('\\n\\n').slice(0, 24000);
+    if (!extracted.trim()) throw new Error('No selectable text found in this PDF. Scanned PDFs need OCR, which is not enabled yet.');
+    return { name: file.name, mime: 'text/plain', size: extracted.length, text: extracted };
+  }
+
   if (mime.startsWith('image/')) {
     const blob = await compressImage(file);
     if (blob) {
@@ -970,7 +987,7 @@ async function send() {
   const files = pending;
   const userText = text || 'Please explain this file.';
   const parts = [{ text: userText }];
-  files.forEach(a => parts.push({ inlineData: { mimeType: a.mime, data: a.data } }));
+  files.forEach(a => { if (a.text) parts.push({ text: '[PDF document: ' + a.name + ']\\n' + a.text }); else parts.push({ inlineData: { mimeType: a.mime, data: a.data } }); });
   const fileNote = files.length ? '\n' + files.map(a => '📎 ' + a.name).join('\n') : '';
   const memoryText = userText + files.map(a => ' [file: ' + a.name + ']').join('');
 
