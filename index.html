@@ -387,8 +387,12 @@ body{background:var(--bg)}
       <li>Advanced coding, study and writing workflows</li>
       <li>Expanded memory and chat organisation</li>
     </ul>
-    <p class="error" id="proNotice">Secure subscription checkout and payment verification are not connected yet. Pro is not available to purchase or activate in this build. No payment will be taken.</p>
-    <button class="primary" type="button" disabled>Pro checkout coming soon</button>
+    <p class="muted">Redeem the BRAINSPARK99 promotional code for 7 days of Pro access. No payment is required.</p>
+    <div class="code-row">
+      <input class="input" id="promoInput" type="text" placeholder="Enter promo code" autocomplete="off" maxlength="40" aria-label="Promo code"/>
+      <button class="primary" id="promoRedeem" type="button" onclick="redeemPromo()">Redeem code</button>
+      <p class="error" id="proNotice" role="status" aria-live="polite"></p>
+    </div>
   </div>
 </div>
 
@@ -435,7 +439,15 @@ const AUTH_MSG = {
   'auth/account-exists-with-different-credential': 'This email is linked to another sign-in method.'
 };
 
-let prem = false; // Pro access requires verified server-side subscription; local storage cannot unlock it.
+let prem = false;
+let proToken = localStorage.getItem('bs_pro_token') || '';
+function restorePromoAccess(){
+  try {
+    const payload = JSON.parse(atob(proToken.split('.')[0].replace(/-/g,'+').replace(/_/g,'/')));
+    if (payload.exp * 1000 > Date.now()) { prem = true; }
+    else { proToken=''; localStorage.removeItem('bs_pro_token'); }
+  } catch { proToken=''; localStorage.removeItem('bs_pro_token'); }
+}
 let selectedModel = 'openai/gpt-oss-20b';
 let pts = parseInt(localStorage.getItem('np'), 10);
 let busy = false;
@@ -513,14 +525,36 @@ function hk(e) {
 
 function changeModel(select) {
   const chosen = select.value;
-  if (chosen !== 'openai/gpt-oss-20b') {
+  if (chosen !== 'openai/gpt-oss-20b' && !prem) {
     select.value = selectedModel;
     openPremium();
     return;
   }
   selectedModel = chosen;
-  $('modelNote').textContent = 'Fast everyday model · GPT-OSS 20B';
+  $('modelNote').textContent = chosen === 'openai/gpt-oss-20b' ? 'Fast everyday model · GPT-OSS 20B' : (chosen === 'openai/gpt-oss-120b' ? 'Pro model · GPT-OSS 120B' : 'Pro reasoning model · Qwen 3 32B');
   localStorage.setItem('nmodel', selectedModel);
+}
+
+async function redeemPromo(){
+  const code = $('promoInput').value.trim().toUpperCase();
+  const notice = $('proNotice');
+  const button = $('promoRedeem');
+  if(!code){ notice.textContent='Enter your promo code.'; return; }
+  button.disabled=true; button.textContent='Checking…'; notice.textContent='';
+  try {
+    const response = await fetch('/api/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    const data = await response.json().catch(()=>({}));
+    if(!response.ok || !data.token) throw new Error(data.error || 'Code could not be redeemed.');
+    proToken=data.token; localStorage.setItem('bs_pro_token',proToken); prem=true;
+    selectedModel='openai/gpt-oss-120b'; $('modelSelect').value=selectedModel;
+    $('modelNote').textContent='Pro model · GPT-OSS 120B';
+    renderPoints();
+    notice.textContent='Pro activated for 7 days on this browser. Expires '+new Date(data.expiresAt).toLocaleString()+'.';
+    $('promoInput').value='';
+    setHint('BrainSpark Pro trial activated for 7 days.');
+    setTimeout(closePremium,1600);
+  } catch(error) { notice.textContent=error.message; }
+  finally { button.disabled=false; button.textContent='Redeem code'; }
 }
 
 function openPremium() { $('mo').classList.add('show'); }
@@ -918,7 +952,7 @@ async function send() {
     const res = await fetch(CHAT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel })
+      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel, proToken })
     });
     const data = await res.json().catch(() => ({}));
     hideTyping();
@@ -1139,6 +1173,7 @@ document.addEventListener('keydown', e => {
 });
 
 dailyCheck();
+restorePromoAccess();
 renderPoints();
 renderAccount();
 $('mem-toggle').checked = memOn;
