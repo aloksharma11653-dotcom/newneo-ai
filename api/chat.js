@@ -34,6 +34,8 @@ const hits = new Map();
 
 
 function validProToken(token) {
+  // Promotional trial access has been revoked. No BRAINSPARK99 token is accepted.
+  return false;
   const secret = process.env.PROMO_TOKEN_SECRET;
   if (!secret || typeof token !== 'string') return false;
   const parts = token.split('.');
