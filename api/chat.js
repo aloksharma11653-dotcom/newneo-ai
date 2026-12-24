@@ -191,14 +191,24 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
   if (requestedModel !== FREE_MODEL && (!proModel || !validProToken(body?.proToken))) {
     return res.status(403).json({ error: 'A valid BrainSpark Pro trial is required for this model.' });
   }
-  const upstreamModel = requestedModel;
+  const hasImages = imageParts.length > 0;
+  const upstreamModel = hasImages ? 'meta-llama/llama-4-scout-17b-16e-instruct' : requestedModel;
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'The Groq API key is not configured on the server.' });
 
-  const hasMedia = checked.contents.some(turn => turn.parts.some(part => part.inlineData));
-  if (hasMedia) {
-    return res.status(400).json({ error: 'This AI model currently supports text chat only. Image, video, audio and PDF uploads are temporarily unavailable.' });
+  const mediaParts = checked.contents.flatMap(turn => turn.parts.filter(part => part.inlineData));
+  const imageParts = mediaParts.filter(part => part.inlineData.mimeType.startsWith('image/'));
+  if (imageParts.length > 5) {
+    return res.status(400).json({ error: 'Please attach no more than 5 images in one message.' });
+  }
+  const unsupportedMedia = mediaParts.find(part => {
+    const mime = part.inlineData.mimeType;
+    return (mime.startsWith('audio/') && !/^audio\/(mpeg|wav|mp4|ogg|webm|flac|m4a)$/i.test(mime))
+      || (mime.startsWith('video/') && !/^video\/(mp4|webm)$/i.test(mime));
+  });
+  if (unsupportedMedia) {
+    return res.status(400).json({ error: 'This audio/video format is not supported. Use MP3, WAV, M4A, OGG, WEBM or MP4.' });
   }
 
   const userName = typeof body?.userName === 'string'
@@ -207,12 +217,44 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
 
   try {
     const messages = [
-      { role: 'system', content: buildSystem(userName, typeof body?.memoryNotes === 'string' ? body.memoryNotes : '', body?.replyLanguage, body?.replyDetail) },
-      ...checked.contents.map(turn => ({
-        role: turn.role === 'model' ? 'assistant' : 'user',
-        content: turn.parts.map(part => part.text || '').join('\n')
-      }))
+      { role: 'system', content: buildSystem(userName, typeof body?.memoryNotes === 'string' ? body.memoryNotes : '', body?.replyLanguage, body?.replyDetail) }
     ];
+
+    // Convert uploaded images to Groq vision inputs and transcribe audio/video before chat.
+    for (const turn of checked.contents) {
+      const role = turn.role === 'model' ? 'assistant' : 'user';
+      const textParts = turn.parts.filter(part => typeof part.text === 'string').map(part => part.text);
+      const content = [];
+      if (textParts.length) content.push({ type: 'text', text: textParts.join('\n') });
+      for (const part of turn.parts) {
+        if (!part.inlineData) continue;
+        const { mimeType, data } = part.inlineData;
+        if (mimeType.startsWith('image/')) {
+          content.push({
+            type: 'image_url',
+            image_url: { url: 'data:' + mimeType + ';base64,' + data }
+          });
+        } else if (mimeType.startsWith('audio/') || mimeType.startsWith('video/')) {
+          const bytes = Buffer.from(data, 'base64');
+          const form = new FormData();
+          form.append('file', new Blob([bytes], { type: mimeType }), mimeType.startsWith('video/') ? 'clip.' + (mimeType === 'video/webm' ? 'webm' : 'mp4') : 'audio.' + (mimeType.includes('mpeg') ? 'mp3' : mimeType.includes('wav') ? 'wav' : mimeType.includes('ogg') ? 'ogg' : mimeType.includes('webm') ? 'webm' : 'm4a'));
+          form.append('model', 'whisper-large-v3-turbo');
+          form.append('response_format', 'json');
+          const transcriptionResponse = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + apiKey },
+            body: form
+          });
+          const transcription = await transcriptionResponse.json().catch(() => ({}));
+          if (!transcriptionResponse.ok || !transcription.text) {
+            console.error('Groq transcription error:', transcription.error?.message || transcriptionResponse.statusText);
+            return res.status(502).json({ error: 'Audio/video transcription failed. Please try a clearer or shorter file.' });
+          }
+          content.push({ type: 'text', text: '[Transcript from uploaded ' + (mimeType.startsWith('video/') ? 'video' : 'audio') + ']:\n' + transcription.text });
+        }
+      }
+      if (content.length) messages.push({ role, content: content.length === 1 && content[0].type === 'text' ? content[0].text : content });
+    }
 
     let upstream;
     let data;
