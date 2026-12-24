@@ -212,7 +212,11 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
   const upstreamModel = hasImages ? 'meta-llama/llama-4-scout-17b-16e-instruct' : requestedModel;
 
   const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return res.status(500).json({ error: 'The Groq API key is not configured on the server.' });
+  const geminiApiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey && !geminiApiKey) return res.status(503).json({ error: 'AI providers are not configured on the server.' });
+  if (!apiKey && mediaParts.some(part => /^(audio|video)\\//.test(part.inlineData.mimeType))) {
+    return res.status(503).json({ error: 'Audio/video transcription is temporarily unavailable. Text and image chat may still work.' });
+  }
   if (imageParts.length > 5) {
     return res.status(400).json({ error: 'Please attach no more than 5 images in one message.' });
   }
@@ -270,34 +274,38 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
       if (content.length) messages.push({ role, content: content.length === 1 && content[0].type === 'text' ? content[0].text : content });
     }
 
-    let upstream;
-    let data;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model: upstreamModel,
-          messages,
-          temperature: 0.7,
-          top_p: 0.95,
-          max_tokens: 2048
-        })
-      });
-      data = await upstream.json().catch(() => ({}));
-      if (![429, 500, 502, 503, 504].includes(upstream.status) || attempt === 2) break;
-      await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)));
+    let reply = '';
+    let groqFailed = !apiKey;
+    if (apiKey) {
+      let upstream;
+      let data;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({ model: upstreamModel, messages, temperature: 0.7, top_p: 0.95, max_tokens: 2048 })
+        });
+        data = await upstream.json().catch(() => ({}));
+        if (![429, 500, 502, 503, 504].includes(upstream.status) || attempt === 1) break;
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      if (upstream?.ok && !data?.error) {
+        const groqReply = data.choices?.[0]?.message?.content;
+        reply = Array.isArray(groqReply) ? groqReply.map(part => typeof part === 'string' ? part : (part.text || '')).join('') : String(groqReply || '');
+      } else {
+        groqFailed = true;
+        console.error('Groq failed; trying Gemini backup:', data?.error?.message || upstream?.statusText);
+      }
     }
-
-    if (!upstream.ok || data.error) {
-      console.error('Groq error:', data.error?.message || upstream.statusText);
+    if ((!reply.trim() || groqFailed) && geminiApiKey) {
+      try {
+        reply = await callGeminiFallback(messages, geminiApiKey);
+      } catch {
+        return res.status(502).json({ error: 'Both AI providers are temporarily unavailable. Please try again shortly.' });
+      }
+    } else if (!reply.trim()) {
       return res.status(502).json({ error: 'The AI is temporarily unavailable. Please try again shortly.' });
     }
-
-    let reply = data.choices?.[0]?.message?.content;
     if (Array.isArray(reply)) {
       reply = reply.map(part => typeof part === 'string' ? part : (part.text || '')).join('');
     }
