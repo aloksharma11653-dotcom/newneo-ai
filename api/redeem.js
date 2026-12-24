@@ -1,4 +1,4 @@
-import { verifyFirebaseUser } from './_firebaseAdmin.js';
+import { verifyFirebaseUser } from '../lib/firebaseAdmin.js';
 import { getFirestore } from 'firebase-admin/firestore';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 
