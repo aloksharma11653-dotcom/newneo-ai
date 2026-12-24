@@ -477,7 +477,7 @@ const AUTH_MSG = {
 };
 
 let prem = false;
-let proToken = localStorage.getItem('bs_pro_token') || '';
+let proToken = '';\nlet pendingUpgradeOpen = false;
 function restorePromoAccess(){
   // Clear all locally cached promotional Pro access; the server has revoked every promo token.
   prem = false;
@@ -600,25 +600,54 @@ async function redeemPromo(){
   const code = $('promoInput').value.trim().toUpperCase();
   const notice = $('proNotice');
   const button = $('promoRedeem');
+  if (!currentUser) { pendingUpgradeOpen = true; closePremium(); openAuth(); return; }
   if(!code){ notice.textContent='Enter your promo code.'; return; }
   button.disabled=true; button.textContent='Checking…'; notice.textContent='';
   try {
-    const response = await fetch('/api/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    const idToken = await currentUser.getIdToken();
+    const response = await fetch('/api/redeem',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},body:JSON.stringify({code})});
     const data = await response.json().catch(()=>({}));
-    if(!response.ok || !data.token) throw new Error(data.error || 'Code could not be redeemed.');
-    proToken=data.token; localStorage.setItem('bs_pro_token',proToken); prem=true;
+    if(!response.ok || !data.active) throw new Error(data.error || 'Code could not be redeemed.');
+    prem=true;
     selectedModel='openai/gpt-oss-120b'; $('modelSelect').value=selectedModel;
     $('modelNote').textContent='Pro model · GPT-OSS 120B';
     renderPoints();
-    notice.textContent='Pro activated for 7 days on this browser. Expires '+new Date(data.expiresAt).toLocaleString()+'.';
+    notice.textContent='Pro activated for this account until '+new Date(data.expiresAt).toLocaleString()+'.';
     $('promoInput').value='';
-    setHint('BrainSpark Pro trial activated for 7 days.');
-    setTimeout(closePremium,1600);
+    setHint('BrainSpark Pro activated for your signed-in account.');
+    setTimeout(closePremium,1800);
   } catch(error) { notice.textContent=error.message; }
   finally { button.disabled=false; button.textContent='Redeem code'; }
 }
 
-function openPremium() { $('mo').classList.add('show'); }
+async function syncProEntitlement(){
+  if (!currentUser) {
+    prem=false;
+    selectedModel='openai/gpt-oss-20b';
+    if ($('modelSelect')) $('modelSelect').value=selectedModel;
+    renderPoints();
+    return;
+  }
+  try {
+    const idToken=await currentUser.getIdToken();
+    const response=await fetch('/api/subscription',{headers:{'Authorization':'Bearer '+idToken}});
+    const data=await response.json().catch(()=>({}));
+    prem=Boolean(response.ok && data.active && data.expiresAt>Date.now());
+    if (!prem && selectedModel!=='openai/gpt-oss-20b') selectedModel='openai/gpt-oss-20b';
+    $('modelSelect').value=selectedModel;
+    renderPoints();
+    if (pendingUpgradeOpen) { pendingUpgradeOpen=false; openPremium(); }
+  } catch(error) {
+    prem=false;
+    renderPoints();
+    console.error('Subscription refresh failed:',error);
+  }
+}
+
+function openPremium() {
+  if (!currentUser) { pendingUpgradeOpen=true; openAuth(); return; }
+  $('mo').classList.add('show');
+}
 function closePremium() { $('mo').classList.remove('show'); }
 
 function toggleCode() {
@@ -1053,7 +1082,7 @@ async function send() {
     const res = await fetch(CHAT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel, proToken, memoryNotes: memOn ? memoryNotes : '', replyLanguage, replyDetail })
+      headers: { 'Content-Type': 'application/json', ...(currentUser ? { 'Authorization': 'Bearer ' + await currentUser.getIdToken() } : {}) },\n      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel, memoryNotes: memOn ? memoryNotes : '', replyLanguage, replyDetail })
     });
     const data = await res.json().catch(() => ({}));
     hideTyping();
@@ -1111,6 +1140,7 @@ function loadFirebase() {
   authMod.onAuthStateChanged(auth, async user => {
   currentUser = user;
   renderAccount();
+  await syncProEntitlement();
 
   if (user) {
     try {
