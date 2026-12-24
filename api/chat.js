@@ -191,14 +191,13 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
   if (requestedModel !== FREE_MODEL && (!proModel || !validProToken(body?.proToken))) {
     return res.status(403).json({ error: 'A valid BrainSpark Pro trial is required for this model.' });
   }
+  const mediaParts = checked.contents.flatMap(turn => turn.parts.filter(part => part.inlineData));
+  const imageParts = mediaParts.filter(part => part.inlineData.mimeType.startsWith('image/'));
   const hasImages = imageParts.length > 0;
   const upstreamModel = hasImages ? 'meta-llama/llama-4-scout-17b-16e-instruct' : requestedModel;
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'The Groq API key is not configured on the server.' });
-
-  const mediaParts = checked.contents.flatMap(turn => turn.parts.filter(part => part.inlineData));
-  const imageParts = mediaParts.filter(part => part.inlineData.mimeType.startsWith('image/'));
   if (imageParts.length > 5) {
     return res.status(400).json({ error: 'Please attach no more than 5 images in one message.' });
   }
