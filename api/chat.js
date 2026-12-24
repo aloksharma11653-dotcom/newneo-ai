@@ -165,6 +165,28 @@ async function callGeminiFallback(messages, apiKey) {
   return Array.isArray(content) ? content.map(part => part.text || '').join('') : String(content || '');
 }
 
+
+async function callCloudflareFallback(messages, apiToken, accountId) {
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`;
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiToken },
+    body: JSON.stringify({
+      model: '@cf/meta/llama-3.1-8b-instruct',
+      messages,
+      temperature: 0.7,
+      max_tokens: 2048
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.error || data.success === false) {
+    console.error('Cloudflare Workers AI error:', data.errors?.[0]?.message || data.error?.message || response.statusText);
+    throw new Error('Cloudflare Workers AI unavailable');
+  }
+  const content = data.choices?.[0]?.message?.content;
+  return Array.isArray(content) ? content.map(part => part.text || '').join('') : String(content || '');
+}
+
 function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
   const name = userName ? '\nUser\'s name: ' + userName + '. Usse naam se bula sakte ho.' : '';
   const memory = typeof memoryNotes === 'string' && memoryNotes.trim()
@@ -213,7 +235,10 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
 
   const apiKey = process.env.GROQ_API_KEY;
   const geminiApiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey && !geminiApiKey) return res.status(503).json({ error: 'AI providers are not configured on the server.' });
+  const cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN;
+  const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const cloudflareReady = Boolean(cloudflareApiToken && cloudflareAccountId);
+  if (!apiKey && !geminiApiKey && !cloudflareReady) return res.status(503).json({ error: 'AI providers are not configured on the server.' });
   if (!apiKey && mediaParts.some(part => /^(audio|video)\\//.test(part.inlineData.mimeType))) {
     return res.status(503).json({ error: 'Audio/video transcription is temporarily unavailable. Text and image chat may still work.' });
   }
@@ -301,9 +326,17 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
       try {
         reply = await callGeminiFallback(messages, geminiApiKey);
       } catch {
-        return res.status(502).json({ error: 'Both AI providers are temporarily unavailable. Please try again shortly.' });
+        console.error('Gemini failed; trying Cloudflare Workers AI backup.');
       }
-    } else if (!reply.trim()) {
+    }
+    if (!reply.trim() && cloudflareReady) {
+      try {
+        reply = await callCloudflareFallback(messages, cloudflareApiToken, cloudflareAccountId);
+      } catch {
+        return res.status(502).json({ error: 'All configured AI providers are temporarily unavailable. Please try again shortly.' });
+      }
+    }
+    if (!reply.trim()) {
       return res.status(502).json({ error: 'The AI is temporarily unavailable. Please try again shortly.' });
     }
     if (Array.isArray(reply)) {
