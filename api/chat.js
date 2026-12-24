@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 const SYSTEM_PROMPT = `You are BrainSpark, a helpful, accurate and thoughtful AI assistant.
 
 LANGUAGE:
@@ -35,8 +36,7 @@ function validProToken(token) {
   const parts = token.split('.');
   if (parts.length !== 2) return false;
   const [payload, signature] = parts;
-  const expected = require('crypto').createHmac('sha256', secret).update(payload).digest('base64url');
-  const crypto = require('crypto');
+  const expected = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
   const a = Buffer.from(signature);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
