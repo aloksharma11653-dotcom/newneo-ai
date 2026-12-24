@@ -1,4 +1,4 @@
-import { verifyFirebaseUser, getActivePro } from './_firebaseAdmin.js';
+import { verifyFirebaseUser, getActivePro } from '../lib/firebaseAdmin.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Only GET allowed.' });
