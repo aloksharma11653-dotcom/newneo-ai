@@ -15,6 +15,7 @@ export default async function handler(req, res) {
   if (typeof body === 'string') {
     try { body = JSON.parse(body); } catch { body = {}; }
   }
+  return res.status(410).json({ error: 'The BRAINSPARK99 promotional trial has ended. Pro access is currently unavailable.' });
   const code = typeof body?.code === 'string' ? body.code.trim().toUpperCase() : '';
   const expectedCode = process.env.PROMO_CODE;
   const secret = process.env.PROMO_TOKEN_SECRET;
