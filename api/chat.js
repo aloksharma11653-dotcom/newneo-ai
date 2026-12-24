@@ -283,17 +283,42 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
           form.append('file', new Blob([bytes], { type: mimeType }), mimeType.startsWith('video/') ? 'clip.' + (mimeType === 'video/webm' ? 'webm' : 'mp4') : 'audio.' + (mimeType.includes('mpeg') ? 'mp3' : mimeType.includes('wav') ? 'wav' : mimeType.includes('ogg') ? 'ogg' : mimeType.includes('webm') ? 'webm' : 'm4a'));
           form.append('model', 'whisper-large-v3-turbo');
           form.append('response_format', 'json');
-          const transcriptionResponse = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + apiKey },
-            body: form
-          });
-          const transcription = await transcriptionResponse.json().catch(() => ({}));
-          if (!transcriptionResponse.ok || !transcription.text) {
-            console.error('Groq transcription error:', transcription.error?.message || transcriptionResponse.statusText);
-            return res.status(502).json({ error: 'Audio/video transcription failed. Please try a clearer or shorter file.' });
+          let transcriptText = '';
+          if (apiKey) {
+            try {
+              const transcriptionResponse = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+                method: 'POST',
+                headers: { Authorization: 'Bearer ' + apiKey },
+                body: form
+              });
+              const transcription = await transcriptionResponse.json().catch(() => ({}));
+              if (transcriptionResponse.ok && transcription.text) transcriptText = transcription.text;
+              else console.error('Groq transcription failed:', transcription.error?.message || transcriptionResponse.statusText);
+            } catch (transcriptionError) {
+              console.error('Groq transcription request failed:', transcriptionError?.message || transcriptionError);
+            }
           }
-          content.push({ type: 'text', text: '[Transcript from uploaded ' + (mimeType.startsWith('video/') ? 'video' : 'audio') + ']:\n' + transcription.text });
+          if (!transcriptText && cloudflareReady) {
+            try {
+              const cfResponse = await fetch('https://api.cloudflare.com/client/v4/accounts/' + cloudflareAccountId + '/ai/run/@cf/openai/whisper-large-v3-turbo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cloudflareApiToken },
+                body: JSON.stringify({ audio: Array.from(bytes) })
+              });
+              const cfData = await cfResponse.json().catch(() => ({}));
+              transcriptText = cfData.result?.text || cfData.text || '';
+              if (!cfResponse.ok || !transcriptText) {
+                console.error('Cloudflare transcription failed:', cfData.errors?.[0]?.message || cfResponse.statusText);
+                transcriptText = '';
+              }
+            } catch (transcriptionError) {
+              console.error('Cloudflare transcription request failed:', transcriptionError?.message || transcriptionError);
+            }
+          }
+          if (!transcriptText) {
+            return res.status(503).json({ error: 'Audio/video transcription is temporarily unavailable. Please try again later.' });
+          }
+          content.push({ type: 'text', text: '[Transcript from uploaded ' + (mimeType.startsWith('video/') ? 'video' : 'audio') + ']:\\n' + transcriptText });
         }
       }
       if (content.length) messages.push({ role, content: content.length === 1 && content[0].type === 'text' ? content[0].text : content });
