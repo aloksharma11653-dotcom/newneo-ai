@@ -350,6 +350,8 @@ body{background:var(--bg)}
     <h2 id="settings-title">Settings</h2>
     <p>BrainSpark ko apne hisaab se set karo.</p>
     <div class="settings-row"><div><label for="setting-memory">Chat memory</label><small>Save useful context for future replies</small></div><label class="switch"><input id="setting-memory" type="checkbox" onchange="setMemory(this.checked);$('mem-toggle').checked=this.checked"><span class="slider"></span></label></div>
+    <div class="settings-row"><div><label for="reply-language">Reply language</label><small>Choose how BrainSpark responds</small></div><select id="reply-language" onchange="savePreferences()" class="input" style="width:150px;margin:0;padding:8px"><option value="both">Hindi + English</option><option value="hi">Hindi only</option><option value="en">English only</option></select></div>
+    <div class="settings-row"><div><label for="reply-detail">Answer length</label><small>Choose the level of detail</small></div><select id="reply-detail" onchange="savePreferences()" class="input" style="width:150px;margin:0;padding:8px"><option value="balanced">Balanced</option><option value="short">Short</option><option value="detailed">Detailed</option></select></div>
     <div class="settings-row"><div><label for="setting-save">Save chat history</label><small>Chats are stored on this device</small></div><label class="switch"><input id="setting-save" type="checkbox" checked onchange="setSaveChats(this.checked)"><span class="slider"></span></label></div>
     <button class="ghost" type="button" onclick="exportChats()">Export chats</button>
     <button class="ghost" type="button" onclick="clearAllChats()">Delete all saved chats</button>
@@ -481,6 +483,8 @@ let conversations = safeParse(localStorage.getItem('nchats'), []);
 let activeChatId = localStorage.getItem('nactivechat') || '';
 let activeMessages = [];
 let saveChats = localStorage.getItem('nsavechats') !== 'false';
+let replyLanguage = localStorage.getItem('bs_reply_language') || 'both';
+let replyDetail = localStorage.getItem('bs_reply_detail') || 'balanced';
 let pending = [];
 let authMode = 'in';
 let fb = null;
@@ -900,7 +904,8 @@ function renderHistoryList(){
  conversations.forEach(item=>{const b=document.createElement('button');b.className='ghost';b.type='button';b.textContent=item.title+' · '+new Date(item.updatedAt).toLocaleDateString();b.onclick=()=>{openSavedChat(item.id);closeHistory();};host.append(b);});
 }
 function closeHistory(){$('history-screen').classList.remove('show');}
-function openSettings(){$('setting-memory').checked=memOn;$('setting-save').checked=saveChats;$('settings-screen').classList.add('show');closeDrawer();}
+function openSettings(){$('setting-memory').checked=memOn;$('setting-save').checked=saveChats;$('reply-language').value=replyLanguage;$('reply-detail').value=replyDetail;$('settings-screen').classList.add('show');closeDrawer();}
+function savePreferences(){replyLanguage=$('reply-language').value;replyDetail=$('reply-detail').value;localStorage.setItem('bs_reply_language',replyLanguage);localStorage.setItem('bs_reply_detail',replyDetail);setHint('Preferences saved.');}
 function closeSettings(){$('settings-screen').classList.remove('show');}
 function openMemorySettings(){
  $('memory-notes').value=memoryNotes;
@@ -1012,7 +1017,7 @@ async function send() {
     const res = await fetch(CHAT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel, proToken, memoryNotes: memOn ? memoryNotes : '' })
+      body: JSON.stringify({ contents, userName: currentUser?.displayName || '', model: selectedModel, proToken, memoryNotes: memOn ? memoryNotes : '', replyLanguage, replyDetail })
     });
     const data = await res.json().catch(() => ({}));
     hideTyping();
