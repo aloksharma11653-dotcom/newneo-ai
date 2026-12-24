@@ -405,12 +405,14 @@ body{background:var(--bg)}
     <div class="price" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:14px">
         <span class="muted">Monthly</span><br><strong>₹49</strong><span class="muted"> / month</span>
+        <button class="primary" type="button" style="margin-top:12px;padding:10px 8px;font-size:13px" onclick="startSubscriptionCheckout('brainspark_monthly')">Subscribe Monthly</button>
       </div>
       <div style="background:var(--surface-2);border:1px solid var(--accent);border-radius:14px;padding:14px">
         <span class="muted">Yearly · Best value</span><br><strong>₹499</strong><span class="muted"> / year</span>
+        <button class="primary" type="button" style="margin-top:12px;padding:10px 8px;font-size:13px" onclick="startSubscriptionCheckout('brainspark_yearly')">Subscribe Yearly</button>
       </div>
     </div>
-    <p class="muted">Launch pricing proposal. Secure subscription checkout is not available yet.</p>
+    <p class="muted" id="checkoutNotice" role="status" aria-live="polite">Sandbox checkout setup is still being connected. Subscribe buttons will show the current setup status.</p>
     <ul class="perks">
       <li>BrainSpark Ultra · GPT-OSS 120B for advanced tasks</li>
       <li>BrainSpark Reasoning · Qwen 3.8 27B for logic and analysis</li>
@@ -650,6 +652,20 @@ function openPremium() {
   $('mo').classList.add('show');
 }
 function closePremium() { $('mo').classList.remove('show'); }
+async function startSubscriptionCheckout(planId) {
+  const notice = $('checkoutNotice');
+  const allowedPlans = ['brainspark_monthly', 'brainspark_yearly'];
+  if (!allowedPlans.includes(planId)) return;
+  if (!currentUser) {
+    pendingUpgradeOpen = true;
+    closePremium();
+    openAuth();
+    return;
+  }
+  notice.textContent = 'Cashfree checkout abhi activate nahi hua hai. Merchant activation aur secure server checkout connection complete hone ke baad yahin payment page khulega. Abhi koi payment nahi li jayegi.';
+  notice.classList.add('error');
+}
+
 
 function toggleCode() {
   const row = $('crow');
