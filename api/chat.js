@@ -150,6 +150,21 @@ function sanitize(raw) {
   return { contents: out };
 }
 
+async function callGeminiFallback(messages, apiKey) {
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({ model: 'gemini-2.5-flash', messages, temperature: 0.7, max_tokens: 2048 })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.error) {
+    console.error('Gemini fallback error:', data.error?.message || response.statusText);
+    throw new Error('Gemini fallback unavailable');
+  }
+  const content = data.choices?.[0]?.message?.content;
+  return Array.isArray(content) ? content.map(part => part.text || '').join('') : String(content || '');
+}
+
 function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
   const name = userName ? '\nUser\'s name: ' + userName + '. Usse naam se bula sakte ho.' : '';
   const memory = typeof memoryNotes === 'string' && memoryNotes.trim()
