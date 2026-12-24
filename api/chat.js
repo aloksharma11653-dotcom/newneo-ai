@@ -231,7 +231,7 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
   const mediaParts = checked.contents.flatMap(turn => turn.parts.filter(part => part.inlineData));
   const imageParts = mediaParts.filter(part => part.inlineData.mimeType.startsWith('image/'));
   const hasImages = imageParts.length > 0;
-  const upstreamModel = hasImages ? 'meta-llama/llama-4-scout-17b-16e-instruct' : requestedModel;
+  const upstreamModel = hasImages ? 'qwen/qwen3.8-27b' : requestedModel;
 
   const apiKey = process.env.GROQ_API_KEY;
   const geminiApiKey = process.env.GEMINI_API_KEY;
@@ -350,7 +350,9 @@ function buildSystem(userName, memoryNotes, replyLanguage, replyDetail) {
         console.error('Groq request failed; trying Gemini backup:', err?.message || err);
       }
     }
-    if ((!reply.trim() || groqFailed) && geminiApiKey) {
+    // Gemini's OpenAI-compatible endpoint rejected image payloads in production.
+    // For vision requests, go directly to the verified Cloudflare vision fallback.
+    if ((!reply.trim() || groqFailed) && !hasImages && geminiApiKey) {
       try {
         reply = await callGeminiFallback(messages, geminiApiKey);
       } catch {
